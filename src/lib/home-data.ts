@@ -38,6 +38,7 @@ export type FinderTask = {
   phrase: string;
   category: string;
   summary: string;
+  whatMatters: { factor: string; why: string }[];
   candidates: FinderCandidate[];
   /** Benchmarks that count for this task, heaviest first. Higher is better. */
   benchmarks: FinderBenchmark[];

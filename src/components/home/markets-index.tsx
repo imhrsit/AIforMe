@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Rule } from "@/components/ui/rule";
 import { formatDate, formatTokens, formatUsd } from "@/lib/format";
 import type { FinderTask, NewModel, PriceMove } from "@/lib/home-data";
@@ -51,14 +53,20 @@ export function MarketsIndex({ tasks, newModels, priceMoves, printedAt }: Market
                     const pick = [...t.candidates].sort((a, b) => a.rank - b.rank)[0];
                     const price = pick ? blended(pick) : null;
                     return (
-                      <tr key={t.slug}>
+                      <tr key={t.slug} data-model-slug={pick?.slug} data-model-name={pick?.name}>
                         <th scope="row" className={`${TD} pr-4 text-left text-ui-sm font-normal`}>
-                          <a href={`/?task=${t.slug}#finder`} className="hover:underline">
+                          <Link href={`/tasks/${t.slug}`} className="hover:underline">
                             {t.name}
-                          </a>
+                          </Link>
                         </th>
                         <td className={`${TD} pr-4 font-mono text-mono-sm break-all`}>
-                          {pick ? pick.slug : <span className="text-muted">pending</span>}
+                          {pick ? (
+                            <Link href={`/models/${pick.slug}`} className="hover:underline">
+                              {pick.slug}
+                            </Link>
+                          ) : (
+                            <span className="text-muted">pending</span>
+                          )}
                         </td>
                         <td className={`${TD} hidden text-right font-mono text-mono-sm sm:table-cell`}>
                           {price === null ? <span className="text-muted">—</span> : formatUsd(price)}
@@ -90,9 +98,11 @@ export function MarketsIndex({ tasks, newModels, priceMoves, printedAt }: Market
             <tbody>
               {newModels.length ? (
                 newModels.map((m) => (
-                  <tr key={m.slug}>
+                  <tr key={m.slug} data-model-slug={m.slug} data-model-name={m.name}>
                     <th scope="row" className={`${TD} pr-3 text-left font-mono text-mono-sm font-normal break-all`}>
-                      {m.slug}
+                      <Link href={`/models/${m.slug}`} className="hover:underline">
+                        {m.slug}
+                      </Link>
                     </th>
                     <td className={`${TD} text-right font-mono text-mono-sm`}>
                       {m.contextWindow === null ? "—" : formatTokens(m.contextWindow)}
@@ -129,9 +139,11 @@ export function MarketsIndex({ tasks, newModels, priceMoves, printedAt }: Market
                   const pct = ((m.to - m.from) / m.from) * 100;
                   const down = m.to < m.from;
                   return (
-                    <tr key={`${m.slug}-${m.at}-${m.leg}`}>
+                    <tr key={`${m.slug}-${m.at}-${m.leg}`} data-model-slug={m.slug} data-model-name={m.name}>
                       <th scope="row" className={`${TD} pr-3 text-left font-mono text-mono-sm font-normal break-all`}>
-                        {m.slug}
+                        <Link href={`/models/${m.slug}`} className="hover:underline">
+                          {m.slug}
+                        </Link>
                       </th>
                       <td className={`${TD} text-right font-mono text-mono-sm whitespace-nowrap`}>
                         {formatUsd(m.from)} → {formatUsd(m.to)} <span className="text-muted">{m.leg}</span>

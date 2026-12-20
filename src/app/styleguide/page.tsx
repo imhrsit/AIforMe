@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 
 import { TaskFinder } from "@/components/finder/task-finder";
+import { CompareTable } from "@/components/model/compare-table";
+import { ModelDatasheet, NewStamp, PlansTable, RankList } from "@/components/model/model-sheet";
+import { PriceHistoryChart } from "@/components/model/price-history-chart";
+import { OutputMarkdown } from "@/components/task/output-markdown";
+import { OutputsViewer, type ViewerPrompt } from "@/components/task/outputs-viewer";
+import { RankingTable } from "@/components/task/ranking-table";
 import { buttonClasses, Button } from "@/components/ui/button";
 import { Datasheet } from "@/components/ui/datasheet";
 import { Kbd } from "@/components/ui/kbd";
@@ -16,19 +22,26 @@ import { Ticker } from "@/components/ui/ticker";
 import { Verdict } from "@/components/ui/verdict";
 import { cn } from "@/lib/cn";
 import { COLOR_ROLES, contrastRatio, MOTION, SPACING_STEPS, TYPE_SCALE, type Edition } from "@/lib/design-tokens";
+import { extractCode } from "@/lib/diff";
 import { formatDate, formatUsd } from "@/lib/format";
+import { standing } from "@/lib/standing";
+import { approxTokens, countWords } from "@/lib/text-stats";
 
 import { GRID, GridOverlay, Plates, Section } from "./_components/layout";
 import { Replay } from "./_components/replay";
 import {
   BUDGET_OPTIONS,
+  COMPARE_MODELS,
   CONTEXT_OPTIONS,
   DATASHEET_ROWS,
   DATASHEET_SOURCES,
   FINDER_SOURCES,
   FINDER_TASKS,
   PRICES,
+  RANKING_BENCHMARKS,
+  RANKING_ROWS,
   SPECIMEN_DATE,
+  SPECIMEN_PROMPTS,
   SWE_BENCH,
   TASK_OPTIONS,
   TICKER_ITEMS,
@@ -55,9 +68,31 @@ const CONTENTS = [
   ["button", "Button"],
   ["theme-toggle", "ThemeToggle"],
   ["task-finder", "TaskFinder"],
+  ["outputs-viewer", "OutputsViewer"],
+  ["ranking-table", "RankingTable"],
+  ["price-history", "PriceHistoryChart"],
+  ["model-sheet", "Model sheet"],
+  ["compare-table", "CompareTable"],
 ] as const;
 
 const PRICE_THRESHOLD = 1;
+
+const VIEWER_PROMPTS: ViewerPrompt[] = SPECIMEN_PROMPTS.map((p) => ({
+  key: p.key,
+  title: p.title,
+  body: p.body,
+  outputs: p.samples.map((s) => ({
+    slug: s.slug,
+    name: s.name,
+    capturedVia: s.capturedVia,
+    generatedAt: s.generatedAt,
+    words: countWords(s.output),
+    tokens: s.outputTokens ?? approxTokens(s.output),
+    tokensExact: s.outputTokens !== null,
+    code: extractCode(s.output, s.format),
+    body: <OutputMarkdown source={s.output} format={s.format} />,
+  })),
+}));
 
 export default function StyleguidePage() {
   return (
@@ -632,6 +667,93 @@ export default function StyleguidePage() {
                 idPrefix={`specimen-${edition}`}
               />
             )}
+          </Plates>
+        </Section>
+
+        {/* §16 OutputsViewer */}
+        <Section
+          id="outputs-viewer"
+          n={16}
+          title="OutputsViewer"
+          file="src/components/task/outputs-viewer.tsx"
+          summary="Same prompt, two or three models, side by side. Markdown and Shiki highlighting are rendered on the server in palette colours. Columns scroll together; Diff marks lines that differ from the first column. Under 768px the columns become a swipeable strip."
+        >
+          <Plates fig={19} layout="stack">
+            {() => <OutputsViewer prompts={VIEWER_PROMPTS} />}
+          </Plates>
+        </Section>
+
+        {/* §17 RankingTable */}
+        <Section
+          id="ranking-table"
+          n={17}
+          title="RankingTable"
+          file="src/components/task/ranking-table.tsx"
+          summary="Every published model for a task. Headers are buttons: click or press Enter to sort, again to reverse. Missing values sort last. Press c on a row to add the model to compare."
+        >
+          <Plates fig={20} layout="stack">
+            {() => <RankingTable rows={RANKING_ROWS} benchmarks={RANKING_BENCHMARKS} caption="Specimen ranking for refactoring" />}
+          </Plates>
+        </Section>
+
+        {/* §18 PriceHistoryChart */}
+        <Section
+          id="price-history"
+          n={18}
+          title="PriceHistoryChart"
+          file="src/components/model/price-history-chart.tsx"
+          summary="Hand-built SVG step chart. Each price holds until the next reading; the last holds to the edition date. Output in ink, input in dashed graphite. The readings are repeated in a table for screen readers."
+        >
+          <Plates fig={21}>
+            {() => (
+              <div className="space-y-8">
+                <PriceHistoryChart readings={COMPARE_MODELS[0].priceHistory} until={SPECIMEN_DATE} source="Provider price list (specimen)" />
+                <PriceHistoryChart readings={COMPARE_MODELS[0].priceHistory.slice(-1)} until={SPECIMEN_DATE} />
+              </div>
+            )}
+          </Plates>
+        </Section>
+
+        {/* §19 Model sheet */}
+        <Section
+          id="model-sheet"
+          n={19}
+          title="Model sheet"
+          file="src/components/model/model-sheet.tsx"
+          summary="The model page's parts: NEW stamp under 14 days, BEST FOR and AVOID FOR, the datasheet with every figure's source, and plans in USD and INR."
+        >
+          <Plates fig={22} layout="stack">
+            {() => {
+              const model = COMPARE_MODELS[0];
+              const { best, avoid } = standing(model.ranks);
+              return (
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+                  <div className="space-y-8">
+                    <p className="flex items-center gap-3">
+                      <span className="font-serif text-d3">{model.name}</span>
+                      <NewStamp />
+                    </p>
+                    <RankList title="Best for" ranks={best} empty="Not in the top three for any task yet." />
+                    <RankList title="Avoid for" ranks={avoid} empty="Not in the bottom third of any shortlist." />
+                    <PlansTable plans={model.plans} />
+                  </div>
+                  <ModelDatasheet model={model} sources={FINDER_SOURCES} />
+                </div>
+              );
+            }}
+          </Plates>
+        </Section>
+
+        {/* §20 CompareTable */}
+        <Section
+          id="compare-table"
+          n={20}
+          title="CompareTable"
+          file="src/components/model/compare-table.tsx"
+          summary="Up to three models in aligned datasheet columns. A small vermilion tick marks the better value in each row, only when at least two models have one."
+        >
+          <Plates fig={23} layout="stack">
+            {() => <CompareTable models={COMPARE_MODELS} removeHref={() => "#compare-table"} />}
           </Plates>
         </Section>
 

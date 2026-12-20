@@ -2,10 +2,12 @@
  * Specimen data for the styleguide. Every provider, model and figure here is
  * fictional, so no real model is ever shown next to an invented number.
  */
+import type { RankingRow } from "@/components/task/ranking-table";
 import type { DatasheetRow, DatasheetSource } from "@/components/ui/datasheet";
 import type { SentenceOption } from "@/components/ui/sentence-select";
 import type { TickerItem } from "@/components/ui/ticker";
 import type { FinderCandidate, FinderTask, SourceRef } from "@/lib/home-data";
+import type { ModelDetail } from "@/lib/model-data";
 
 export const SPECIMEN_DATE = "2026-12-20";
 
@@ -170,6 +172,7 @@ export const FINDER_TASKS: FinderTask[] = [
     phrase: "refactor a large codebase",
     category: "Code",
     summary: "Restructuring existing code without changing behaviour.",
+    whatMatters: [],
     benchmarks: [
       { slug: "swe-bench-verified", name: "SWE-bench Verified", unit: "%", url: null, weight: 0.7 },
       { slug: "terminal-bench", name: "Terminal-Bench", unit: "%", url: null, weight: 0.3 },
@@ -216,6 +219,7 @@ export const FINDER_TASKS: FinderTask[] = [
     phrase: "draft docs, posts or emails",
     category: "Writing",
     summary: "Drafting prose from a brief.",
+    whatMatters: [],
     benchmarks: [],
     candidates: [
       specimen({ ...hx, rank: 1, reason: "Plain, specific prose that follows a style guide.", scores: [] }),
@@ -228,7 +232,266 @@ export const FINDER_TASKS: FinderTask[] = [
     phrase: "generate images",
     category: "Visual",
     summary: "Producing images from a text prompt.",
+    whatMatters: [],
     benchmarks: [],
     candidates: [],
   },
+];
+
+// ---------------------------------------------------------------------------
+// Inner-page specimens: outputs, ranking, price history, compare. Fictional.
+
+
+export type SpecimenSample = {
+  slug: string;
+  name: string;
+  capturedVia: string;
+  generatedAt: string;
+  format: string;
+  outputTokens: number | null;
+  output: string;
+};
+
+export const SPECIMEN_PROMPTS: { key: string; title: string; body: string; samples: SpecimenSample[] }[] = [
+  {
+    key: "extract-hook",
+    title: "Extract a data-fetching hook",
+    body: "This component fetches a user and their projects inline. Move the fetching into a reusable hook without changing behaviour. Keep the loading and error states.",
+    samples: [
+      {
+        slug: "meridian/orion-4-pro",
+        name: "Orion 4 Pro",
+        capturedVia: "Meridian Chat Pro app",
+        generatedAt: "2026-12-18",
+        format: "markdown",
+        outputTokens: 412,
+        output: [
+          "The fetching moves into `useUserProjects`. The component only renders.",
+          "",
+          "```tsx",
+          "export function useUserProjects(userId: string) {",
+          "  const [state, setState] = useState<State>({ status: \"loading\" });",
+          "",
+          "  useEffect(() => {",
+          "    let cancelled = false;",
+          "    Promise.all([getUser(userId), getProjects(userId)])",
+          "      .then(([user, projects]) => {",
+          "        if (!cancelled) setState({ status: \"ready\", user, projects });",
+          "      })",
+          "      .catch((error: Error) => {",
+          "        if (!cancelled) setState({ status: \"error\", error });",
+          "      });",
+          "    return () => {",
+          "      cancelled = true; // ignore late responses",
+          "    };",
+          "  }, [userId]);",
+          "",
+          "  return state;",
+          "}",
+          "```",
+          "",
+          "Behaviour is unchanged:",
+          "",
+          "- Both requests still run in parallel.",
+          "- A late response for an old `userId` is ignored.",
+          "- The error state keeps the original `Error` object.",
+        ].join("\n"),
+      },
+      {
+        slug: "halcyon/hx-2.5",
+        name: "HX 2.5",
+        capturedVia: "Halcyon Free app",
+        generatedAt: "2026-12-18",
+        format: "markdown",
+        outputTokens: null,
+        output: [
+          "Here is the hook:",
+          "",
+          "```tsx",
+          "export function useUserProjects(userId: string) {",
+          "  const [state, setState] = useState<State>({ status: \"loading\" });",
+          "",
+          "  useEffect(() => {",
+          "    Promise.all([getUser(userId), getProjects(userId)])",
+          "      .then(([user, projects]) => {",
+          "        setState({ status: \"ready\", user, projects });",
+          "      })",
+          "      .catch((error: Error) => {",
+          "        setState({ status: \"error\", error });",
+          "      });",
+          "  }, [userId]);",
+          "",
+          "  return state;",
+          "}",
+          "```",
+          "",
+          "The component now calls `useUserProjects(userId)` and switches on `status`.",
+        ].join("\n"),
+      },
+      {
+        slug: "meridian/orion-4-mini",
+        name: "Orion 4 Mini",
+        capturedVia: "OpenRouter API",
+        generatedAt: "2026-12-19",
+        format: "markdown",
+        outputTokens: 298,
+        output: [
+          "```tsx",
+          "export function useUserProjects(userId: string) {",
+          "  const [state, setState] = useState<State>({ status: \"loading\" });",
+          "",
+          "  useEffect(() => {",
+          "    const controller = new AbortController();",
+          "    Promise.all([",
+          "      getUser(userId, controller.signal),",
+          "      getProjects(userId, controller.signal),",
+          "    ])",
+          "      .then(([user, projects]) => setState({ status: \"ready\", user, projects }))",
+          "      .catch((error: Error) => setState({ status: \"error\", error }));",
+          "    return () => controller.abort();",
+          "  }, [userId]);",
+          "",
+          "  return state;",
+          "}",
+          "```",
+          "",
+          "Note: this aborts stale requests, so `getUser` and `getProjects` need to accept a signal.",
+        ].join("\n"),
+      },
+    ],
+  },
+  {
+    key: "rename-module",
+    title: "Rename a module across files",
+    body: "Rename `lib/date.ts` to `lib/dates.ts` and update every import. Show only the changed lines.",
+    samples: [
+      {
+        slug: "meridian/orion-4-pro",
+        name: "Orion 4 Pro",
+        capturedVia: "Meridian Chat Pro app",
+        generatedAt: "2026-12-18",
+        format: "code",
+        outputTokens: 96,
+        output: "- import { formatDate } from \"@/lib/date\";\n+ import { formatDate } from \"@/lib/dates\";\n- import { parseDate } from \"../lib/date\";\n+ import { parseDate } from \"../lib/dates\";\n",
+      },
+      {
+        slug: "halcyon/hx-2.5",
+        name: "HX 2.5",
+        capturedVia: "Halcyon Free app",
+        generatedAt: "2026-12-18",
+        format: "code",
+        outputTokens: 71,
+        output: "- import { formatDate } from \"@/lib/date\";\n+ import { formatDate } from \"@/lib/dates\";\n",
+      },
+    ],
+  },
+];
+
+export const RANKING_ROWS: RankingRow[] = [
+  { slug: "meridian/orion-4-pro", name: "Orion 4 Pro", rank: 1, scores: { "swe-bench-verified": 74.2, "terminal-bench": 58.1 }, blended: 6, input: 3, output: 15, tokensPerSecond: 78.4, contextWindow: 1_000_000 },
+  { slug: "halcyon/hx-2.5", name: "HX 2.5", rank: 2, scores: { "swe-bench-verified": 71.8, "terminal-bench": 55 }, blended: 3.4375, input: 1.25, output: 10, tokensPerSecond: 142, contextWindow: 400_000 },
+  { slug: "meridian/orion-4-mini", name: "Orion 4 Mini", rank: 3, scores: { "swe-bench-verified": 61.3, "terminal-bench": 44.2 }, blended: 0.5, input: 0.25, output: 1.25, tokensPerSecond: 268, contextWindow: 200_000 },
+  { slug: "kestrel/k3-70b-instruct", name: "K3 70B Instruct", rank: 4, scores: { "swe-bench-verified": 52.6, "terminal-bench": null }, blended: 0.3625, input: 0.35, output: 0.4, tokensPerSecond: 96, contextWindow: 128_000 },
+];
+
+export const RANKING_BENCHMARKS = [
+  { slug: "swe-bench-verified", name: "SWE-bench Verified", unit: "%" },
+  { slug: "terminal-bench", name: "Terminal-Bench", unit: "%" },
+];
+
+const specimenModel = (m: Partial<ModelDetail> & Pick<ModelDetail, "slug" | "name">): ModelDetail => ({
+  printedAt: SPECIMEN_DATE,
+  description: null,
+  provider: "Meridian",
+  providerSlug: "meridian",
+  releasedAt: null,
+  firstSeen: "2026-11-01",
+  contextWindow: null,
+  maxOutputTokens: null,
+  inputModalities: ["text"],
+  outputModalities: ["text"],
+  openWeights: false,
+  inputUsdPerMtok: null,
+  outputUsdPerMtok: null,
+  cachedInputUsdPerMtok: null,
+  outputTokensPerSecond: null,
+  ttftMs: null,
+  modelProvenance: { source: "specimen-card", asOf: "2026-12-18" },
+  priceProvenance: { source: "specimen-prices", asOf: "2026-12-18" },
+  speedProvenance: { source: "specimen-bench", asOf: SPECIMEN_DATE },
+  scores: [],
+  ranks: [],
+  priceHistory: [],
+  plans: [],
+  ...m,
+});
+
+export const COMPARE_MODELS: ModelDetail[] = [
+  specimenModel({
+    slug: "meridian/orion-4-pro",
+    name: "Orion 4 Pro",
+    description: "Meridian's largest model. Specimen description: long context, careful edits, priced for quality.",
+    releasedAt: "2026-12-12",
+    firstSeen: "2026-12-12",
+    contextWindow: 1_000_000,
+    maxOutputTokens: 128_000,
+    inputModalities: ["text", "image"],
+    inputUsdPerMtok: 3,
+    outputUsdPerMtok: 15,
+    cachedInputUsdPerMtok: 0.3,
+    outputTokensPerSecond: 78.4,
+    ttftMs: 620,
+    scores: [
+      { benchmark: "swe-bench-verified", name: "SWE-bench Verified", unit: "%", higherIsBetter: true, value: 74.2, source: "specimen-bench", asOf: SPECIMEN_DATE },
+      { benchmark: "terminal-bench", name: "Terminal-Bench", unit: "%", higherIsBetter: true, value: 58.1, source: "specimen-bench", asOf: SPECIMEN_DATE },
+    ],
+    ranks: [
+      { taskSlug: "refactoring", taskName: "Refactoring", rank: 1, of: 4 },
+      { taskSlug: "long-documents", taskName: "Long documents", rank: 2, of: 5 },
+      { taskSlug: "editing", taskName: "Editing", rank: 5, of: 6 },
+    ],
+    priceHistory: [
+      { asOf: "2026-11-01", input: 4, output: 20 },
+      { asOf: "2026-11-20", input: 3, output: 18 },
+      { asOf: "2026-12-10", input: 3, output: 15 },
+    ],
+    plans: [
+      { app: "Meridian Chat", plan: "Pro", usdPerMonth: 20, inrPerMonth: 1950, url: "#specimen-note", asOf: "2026-12-18" },
+      { app: "Meridian Chat", plan: "Team", usdPerMonth: 30, inrPerMonth: null, url: "#specimen-note", asOf: "2026-12-18" },
+    ],
+  }),
+  specimenModel({
+    slug: "halcyon/hx-2.5",
+    name: "HX 2.5",
+    provider: "Halcyon",
+    providerSlug: "halcyon",
+    releasedAt: "2026-10-02",
+    contextWindow: 400_000,
+    maxOutputTokens: 64_000,
+    inputUsdPerMtok: 1.25,
+    outputUsdPerMtok: 10,
+    outputTokensPerSecond: 142,
+    ttftMs: 410,
+    scores: [
+      { benchmark: "swe-bench-verified", name: "SWE-bench Verified", unit: "%", higherIsBetter: true, value: 71.8, source: "specimen-bench", asOf: SPECIMEN_DATE },
+      { benchmark: "terminal-bench", name: "Terminal-Bench", unit: "%", higherIsBetter: true, value: 55, source: "specimen-bench", asOf: SPECIMEN_DATE },
+    ],
+  }),
+  specimenModel({
+    slug: "kestrel/k3-70b-instruct",
+    name: "K3 70B Instruct",
+    provider: "Kestrel",
+    providerSlug: "kestrel",
+    releasedAt: "2026-09-15",
+    contextWindow: 128_000,
+    maxOutputTokens: 32_000,
+    openWeights: true,
+    inputUsdPerMtok: 0.35,
+    outputUsdPerMtok: 0.4,
+    outputTokensPerSecond: 96,
+    ttftMs: 510,
+    scores: [
+      { benchmark: "swe-bench-verified", name: "SWE-bench Verified", unit: "%", higherIsBetter: true, value: 52.6, source: "specimen-bench", asOf: SPECIMEN_DATE },
+    ],
+  }),
 ];

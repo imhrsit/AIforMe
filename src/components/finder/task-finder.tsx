@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { Kbd } from "@/components/ui/kbd";
 import { SentenceSelect, type SentenceOption } from "@/components/ui/sentence-select";
@@ -25,7 +25,7 @@ type TaskFinderProps = {
   sources: SourceRef[];
   /** Read and write ?task=&priority=&budget=. Off for specimens. */
   syncUrl?: boolean;
-  /** "/" and Cmd/Ctrl+K focus the task slot. Off for specimens. */
+  /** "/" focuses the task slot (via the site-wide Shortcuts). Off for specimens. */
   shortcuts?: boolean;
   /** Prefix for element ids, so two finders can share a page. */
   idPrefix?: string;
@@ -94,30 +94,6 @@ export function TaskFinder({ tasks, sources, syncUrl = true, shortcuts = true, i
 
   const taskSlotId = `${idPrefix}-task`;
 
-  useEffect(() => {
-    if (!shortcuts) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented) return;
-      const target = event.target as HTMLElement | null;
-      const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox']");
-      const slot = document.getElementById(taskSlotId);
-      if (!slot) return;
-      if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !typing) {
-        event.preventDefault();
-        slot.focus();
-        slot.scrollIntoView({ block: "center" });
-      } else if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && !event.altKey) {
-        // Until the command palette exists, Cmd/Ctrl+K opens the task list.
-        event.preventDefault();
-        slot.focus();
-        slot.scrollIntoView({ block: "center" });
-        if (slot.getAttribute("aria-expanded") !== "true") slot.click();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [shortcuts, taskSlotId]);
-
   const taskOptions: SentenceOption[] = useMemo(() => {
     const order = [...new Set(tasks.map((t) => t.category))];
     return [...tasks]
@@ -165,6 +141,7 @@ export function TaskFinder({ tasks, sources, syncUrl = true, shortcuts = true, i
             onChange={(v) => update({ task: v })}
             filterable
             triggerId={taskSlotId}
+            slashTarget={shortcuts}
             name="task"
           />
           , I care most about{" "}

@@ -22,6 +22,13 @@
       "when": 1797772502960,
       "tag": "0002_finder_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797774042981,
+      "tag": "0003_task_pages",
+      "breakpoints": true
     }
   ]
 }

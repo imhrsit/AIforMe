@@ -195,6 +195,7 @@ export async function getHomeData(): Promise<HomeData> {
     phrase: t.phrase,
     category: t.category,
     summary: t.summary,
+    whatMatters: t.whatMatters,
     benchmarks: (benchmarksBy.get(t.slug) ?? []).map(({ slug, name, unit, url, weight }) => ({ slug, name, unit, url, weight })),
     candidates: (verdictsBy.get(t.slug) ?? []).map((v): FinderCandidate => {
       const price = priceBy.get(v.modelId);

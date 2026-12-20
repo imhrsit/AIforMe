@@ -1,4 +1,6 @@
-import { Kbd } from "@/components/ui/kbd";
+import Link from "next/link";
+
+import { PaletteButton } from "@/components/site/command-palette";
 import { Rule } from "@/components/ui/rule";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { daysBetween, formatDate, formatWeekday } from "@/lib/format";
@@ -23,15 +25,21 @@ export function Masthead({ printedAt }: { printedAt: string }) {
             <span className="text-muted"> · </span>
             Edition No. {edition}
           </p>
-          <p className="hidden items-center gap-1 text-ui-sm text-muted sm:flex">
-            <Kbd>⌘</Kbd>
-            <Kbd>K</Kbd>
-            <span className="sr-only">or</span>
-            <span aria-hidden>/</span>
-            <Kbd>Ctrl</Kbd>
-            <Kbd>K</Kbd>
-            <span className="ml-1">find a model</span>
-          </p>
+          <nav aria-label="Main">
+            <ul className="flex gap-5 text-ui-sm">
+              <li>
+                <Link href="/models" className="hover:underline">
+                  Models
+                </Link>
+              </li>
+              <li>
+                <Link href="/compare" className="hover:underline">
+                  Compare
+                </Link>
+              </li>
+            </ul>
+          </nav>
+          <PaletteButton className="hidden sm:inline-flex" />
           <ThemeToggle />
         </div>
       </div>

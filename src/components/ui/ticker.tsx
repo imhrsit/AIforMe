@@ -46,7 +46,7 @@ export function Ticker({ items, label = "Tape", secondsPerItem = 5, className }:
         {label}
       </div>
 
-      <div className="min-w-0 flex-1 overflow-hidden">
+      <div className="relative min-w-0 flex-1 overflow-hidden">
         <div
           className="ticker-track flex w-max"
           style={{ "--tape-duration": `${items.length * secondsPerItem}s` } as CSSProperties}

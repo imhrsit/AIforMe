@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 
+import { CommandPalette } from "@/components/site/command-palette";
+import { CompareTray } from "@/components/site/compare-tray";
+import { Shortcuts } from "@/components/site/shortcuts";
+import { getPaletteItems } from "@/db/queries/palette";
 import { themeScript } from "@/lib/theme";
 
 import "./globals.css";
@@ -30,7 +34,9 @@ export const metadata: Metadata = {
   description: "Which AI model to use for the job, and why. One verdict, backed by benchmarks, pricing and speed.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const paletteItems = await getPaletteItems();
+
   return (
     <html
       lang="en"
@@ -40,7 +46,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <CompareTray />
+        <CommandPalette items={paletteItems} />
+        <Shortcuts />
+      </body>
     </html>
   );
 }

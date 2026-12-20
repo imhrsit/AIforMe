@@ -76,6 +76,8 @@ export const tasks = pgTable("tasks", {
   category: text().notNull().default("Other"),
   /** Verb phrase that completes "I need to …", e.g. "refactor a large codebase". */
   phrase: text().notNull().default(""),
+  /** What decides the verdict for this task, one line each on why. */
+  whatMatters: jsonb().$type<{ factor: string; why: string }[]>().notNull().default([]),
   sortOrder: smallint().notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -276,6 +278,8 @@ export const appPlans = pgTable(
     name: text().notNull(),
     /** 0 for a free plan. */
     usdPerMonth: numeric({ precision: 8, scale: 2, mode: "number" }).notNull(),
+    /** The Indian list price, which is set separately, not converted. Null when not sold in INR. */
+    inrPerMonth: numeric({ precision: 10, scale: 2, mode: "number" }),
     url: text(),
     sourceSlug: text()
       .notNull()
@@ -301,6 +305,24 @@ export const appPlanModels = pgTable(
   (t) => [primaryKey({ columns: [t.planId, t.modelId] })],
 );
 
+/** The fixed prompts each task's outputs viewer switches between. */
+export const taskPrompts = pgTable(
+  "task_prompts",
+  {
+    /** Stable key, e.g. `refactoring-extract-hook`. */
+    key: text().primaryKey(),
+    taskSlug: text()
+      .notNull()
+      .references(() => tasks.slug, { onDelete: "cascade" }),
+    /** Short name for the picker: "Extract a custom hook". */
+    title: text().notNull(),
+    body: text().notNull(),
+    sortOrder: smallint().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.taskSlug, t.sortOrder)],
+);
+
 /** Real side-by-side outputs: same prompt, different models. */
 export const samples = pgTable(
   "samples",
@@ -310,11 +332,16 @@ export const samples = pgTable(
       .notNull()
       .references(() => tasks.slug, { onDelete: "cascade" }),
     /** Samples with the same promptKey are shown side by side. */
-    promptKey: text().notNull(),
+    promptKey: text()
+      .notNull()
+      .references(() => taskPrompts.key, { onDelete: "cascade" }),
+    /** The prompt exactly as sent, in case the task prompt is edited later. */
     prompt: text().notNull(),
     output: text().notNull(),
     /** `text`, `markdown`, `code` or `image_url`. */
     outputFormat: text().notNull().default("text"),
+    /** Where it was captured: "Claude Free app", "OpenRouter API". */
+    capturedVia: text().notNull().default(""),
     latencyMs: integer(),
     outputTokens: integer(),
     generatedAt: timestamp({ withTimezone: true }).notNull(),
@@ -367,6 +394,7 @@ export const modelsRelations = relations(models, ({ one, many }) => ({
 export const tasksRelations = relations(tasks, ({ many }) => ({
   taskBenchmarks: many(taskBenchmarks),
   taskVerdicts: many(taskVerdicts),
+  prompts: many(taskPrompts),
   samples: many(samples),
 }));
 
@@ -422,7 +450,13 @@ export const appPlanModelsRelations = relations(appPlanModels, ({ one }) => ({
   model: one(models, { fields: [appPlanModels.modelId], references: [models.id] }),
 }));
 
+export const taskPromptsRelations = relations(taskPrompts, ({ one, many }) => ({
+  task: one(tasks, { fields: [taskPrompts.taskSlug], references: [tasks.slug] }),
+  samples: many(samples),
+}));
+
 export const samplesRelations = relations(samples, ({ one }) => ({
+  taskPrompt: one(taskPrompts, { fields: [samples.promptKey], references: [taskPrompts.key] }),
   task: one(tasks, { fields: [samples.taskSlug], references: [tasks.slug] }),
   model: one(models, { fields: [samples.modelId], references: [models.id] }),
   source: one(sources, { fields: [samples.sourceSlug], references: [sources.slug] }),

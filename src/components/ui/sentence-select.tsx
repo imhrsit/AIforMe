@@ -26,6 +26,8 @@ type SentenceSelectProps = {
   filterable?: boolean;
   /** id for the trigger, so a shortcut can focus it. */
   triggerId?: string;
+  /** "/" focuses this slot (see the site-wide Shortcuts). */
+  slashTarget?: boolean;
   /** Submits the value with a surrounding form. */
   name?: string;
   className?: string;
@@ -48,6 +50,7 @@ export function SentenceSelect({
   onChange,
   filterable = false,
   triggerId,
+  slashTarget = false,
   name,
   className,
 }: SentenceSelectProps) {
@@ -274,6 +277,7 @@ export function SentenceSelect({
       </span>
       <span
         id={triggerId}
+        data-slash-target={slashTarget || undefined}
         role="combobox"
         tabIndex={0}
         aria-labelledby={labelId}

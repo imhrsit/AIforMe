@@ -20,6 +20,16 @@ export function formatUsd(value: number): string {
   }).format(value);
 }
 
+/** Indian rupees with Indian digit grouping: "₹1,950", "₹1,95,000". */
+export function formatInr(value: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 /** Fraction digits formatUsd uses for this value. */
 export function usdFractionDigits(value: number): number {
   const text = formatUsd(value);
