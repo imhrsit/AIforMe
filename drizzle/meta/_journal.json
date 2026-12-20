@@ -8,6 +8,20 @@
       "when": 1797745333189,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797772481187,
+      "tag": "0001_drop_verdicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797772502960,
+      "tag": "0002_finder_tables",
+      "breakpoints": true
     }
   ]
 }

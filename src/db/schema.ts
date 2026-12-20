@@ -72,6 +72,10 @@ export const tasks = pgTable("tasks", {
   name: text().notNull(),
   /** One spec-sheet line describing the job. */
   summary: text().notNull(),
+  /** Groups tasks in the finder and the index: "Code", "Writing"… */
+  category: text().notNull().default("Other"),
+  /** Verb phrase that completes "I need to …", e.g. "refactor a large codebase". */
+  phrase: text().notNull().default(""),
   sortOrder: smallint().notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -228,27 +232,73 @@ export const speeds = pgTable(
 // ---------------------------------------------------------------------------
 // Editorial output
 
-/** The headline answer for a task: pick, runner-up, budget pick. */
-export const verdicts = pgTable(
-  "verdicts",
+/**
+ * The editorial shortlist for a task, best first. The finder starts from this
+ * order and re-sorts it by the reader's priority and budget.
+ */
+export const taskVerdicts = pgTable(
+  "task_verdicts",
   {
     id: serial().primaryKey(),
     taskSlug: text()
       .notNull()
       .references(() => tasks.slug, { onDelete: "cascade" }),
-    pickModelId: integer()
+    modelId: integer()
       .notNull()
-      .references(() => models.id),
-    runnerUpModelId: integer().references(() => models.id),
-    budgetModelId: integer().references(() => models.id),
-    /** Set like a newspaper headline. */
-    headline: text().notNull(),
-    rationale: text().notNull(),
+      .references(() => models.id, { onDelete: "cascade" }),
+    /** 1 is the editorial pick. */
+    rank: smallint().notNull(),
+    /** One line: why this model, for this task. */
+    reason: text().notNull(),
     asOf: asOf(),
     ...review(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.taskSlug, t.reviewStatus, t.asOf)],
+  (t) => [uniqueIndex().on(t.taskSlug, t.modelId), index().on(t.taskSlug, t.reviewStatus, t.rank)],
+);
+
+/** Consumer and developer apps that give access to models: chat apps, IDEs. */
+export const apps = pgTable("apps", {
+  slug: text().primaryKey(),
+  name: text().notNull(),
+  url: text().notNull(),
+  createdAt: createdAt(),
+});
+
+/** A plan of an app, e.g. Free or Pro, with its monthly price. */
+export const appPlans = pgTable(
+  "app_plans",
+  {
+    id: serial().primaryKey(),
+    appSlug: text()
+      .notNull()
+      .references(() => apps.slug, { onDelete: "cascade" }),
+    name: text().notNull(),
+    /** 0 for a free plan. */
+    usdPerMonth: numeric({ precision: 8, scale: 2, mode: "number" }).notNull(),
+    url: text(),
+    sourceSlug: text()
+      .notNull()
+      .references(() => sources.slug),
+    asOf: asOf(),
+    ...review(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.appSlug, t.name)],
+);
+
+/** Which models a plan includes. */
+export const appPlanModels = pgTable(
+  "app_plan_models",
+  {
+    planId: integer()
+      .notNull()
+      .references(() => appPlans.id, { onDelete: "cascade" }),
+    modelId: integer()
+      .notNull()
+      .references(() => models.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.modelId] })],
 );
 
 /** Real side-by-side outputs: same prompt, different models. */
@@ -316,7 +366,7 @@ export const modelsRelations = relations(models, ({ one, many }) => ({
 
 export const tasksRelations = relations(tasks, ({ many }) => ({
   taskBenchmarks: many(taskBenchmarks),
-  verdicts: many(verdicts),
+  taskVerdicts: many(taskVerdicts),
   samples: many(samples),
 }));
 
@@ -353,23 +403,23 @@ export const speedsRelations = relations(speeds, ({ one }) => ({
   source: one(sources, { fields: [speeds.sourceSlug], references: [sources.slug] }),
 }));
 
-export const verdictsRelations = relations(verdicts, ({ one }) => ({
-  task: one(tasks, { fields: [verdicts.taskSlug], references: [tasks.slug] }),
-  pick: one(models, {
-    fields: [verdicts.pickModelId],
-    references: [models.id],
-    relationName: "verdictPick",
-  }),
-  runnerUp: one(models, {
-    fields: [verdicts.runnerUpModelId],
-    references: [models.id],
-    relationName: "verdictRunnerUp",
-  }),
-  budget: one(models, {
-    fields: [verdicts.budgetModelId],
-    references: [models.id],
-    relationName: "verdictBudget",
-  }),
+export const taskVerdictsRelations = relations(taskVerdicts, ({ one }) => ({
+  task: one(tasks, { fields: [taskVerdicts.taskSlug], references: [tasks.slug] }),
+  model: one(models, { fields: [taskVerdicts.modelId], references: [models.id] }),
+}));
+
+export const appsRelations = relations(apps, ({ many }) => ({
+  plans: many(appPlans),
+}));
+
+export const appPlansRelations = relations(appPlans, ({ one, many }) => ({
+  app: one(apps, { fields: [appPlans.appSlug], references: [apps.slug] }),
+  models: many(appPlanModels),
+}));
+
+export const appPlanModelsRelations = relations(appPlanModels, ({ one }) => ({
+  plan: one(appPlans, { fields: [appPlanModels.planId], references: [appPlans.id] }),
+  model: one(models, { fields: [appPlanModels.modelId], references: [models.id] }),
 }));
 
 export const samplesRelations = relations(samples, ({ one }) => ({

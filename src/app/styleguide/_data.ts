@@ -5,6 +5,7 @@
 import type { DatasheetRow, DatasheetSource } from "@/components/ui/datasheet";
 import type { SentenceOption } from "@/components/ui/sentence-select";
 import type { TickerItem } from "@/components/ui/ticker";
+import type { FinderCandidate, FinderTask, SourceRef } from "@/lib/home-data";
 
 export const SPECIMEN_DATE = "2026-12-20";
 
@@ -86,4 +87,148 @@ export const BUDGET_OPTIONS: SentenceOption[] = [
   { value: "15", label: "$15", detail: "per 1M out" },
   { value: "30", label: "$30", detail: "per 1M out" },
   { value: "75", label: "$75", detail: "per 1M out" },
+];
+
+// ---------------------------------------------------------------------------
+// Task finder specimen. Fictional models, apps and figures, like the rest.
+
+
+export const FINDER_SOURCES: SourceRef[] = [
+  { slug: "specimen-bench", name: "Benchmark run (specimen)", url: "#specimen-note", attributionRequired: false },
+  { slug: "specimen-prices", name: "Provider price list (specimen)", url: "#specimen-note", attributionRequired: false },
+  { slug: "specimen-card", name: "Provider model card (specimen)", url: "#specimen-note", attributionRequired: false },
+];
+
+const bench = (asOf = SPECIMEN_DATE) => ({ source: "specimen-bench", asOf });
+const priced = { source: "specimen-prices", asOf: "2026-12-18" };
+const card = { source: "specimen-card", asOf: "2026-12-18" };
+
+function specimen(
+  c: Omit<FinderCandidate, "modelProvenance" | "priceProvenance" | "speedProvenance" | "verdictAsOf">,
+): FinderCandidate {
+  return {
+    ...c,
+    modelProvenance: card,
+    priceProvenance: c.inputUsdPerMtok === null ? null : priced,
+    speedProvenance: c.outputTokensPerSecond === null ? null : bench(),
+    verdictAsOf: SPECIMEN_DATE,
+  };
+}
+
+const orionPro = {
+  modelId: 1,
+  slug: "meridian/orion-4-pro",
+  name: "Orion 4 Pro",
+  contextWindow: 1_000_000,
+  outputTokensPerSecond: 78.4,
+  ttftMs: 620,
+  inputUsdPerMtok: 3,
+  outputUsdPerMtok: 15,
+  plans: [{ app: "Meridian Chat", plan: "Pro", usdPerMonth: 20, url: "#specimen-note" }],
+};
+const hx = {
+  modelId: 2,
+  slug: "halcyon/hx-2.5",
+  name: "HX 2.5",
+  contextWindow: 400_000,
+  outputTokensPerSecond: 142,
+  ttftMs: 410,
+  inputUsdPerMtok: 1.25,
+  outputUsdPerMtok: 10,
+  plans: [
+    { app: "Halcyon", plan: "Free", usdPerMonth: 0, url: "#specimen-note" },
+    { app: "Halcyon", plan: "Plus", usdPerMonth: 18, url: "#specimen-note" },
+  ],
+};
+const orionMini = {
+  modelId: 3,
+  slug: "meridian/orion-4-mini",
+  name: "Orion 4 Mini",
+  contextWindow: 200_000,
+  outputTokensPerSecond: 268,
+  ttftMs: 300,
+  inputUsdPerMtok: 0.25,
+  outputUsdPerMtok: 1.25,
+  plans: [{ app: "Meridian Chat", plan: "Free", usdPerMonth: 0, url: "#specimen-note" }],
+};
+const k3 = {
+  modelId: 4,
+  slug: "kestrel/k3-70b-instruct",
+  name: "K3 70B Instruct",
+  contextWindow: 128_000,
+  outputTokensPerSecond: 96,
+  ttftMs: 510,
+  inputUsdPerMtok: 0.35,
+  outputUsdPerMtok: 0.4,
+  plans: [],
+};
+
+export const FINDER_TASKS: FinderTask[] = [
+  {
+    slug: "refactoring",
+    name: "Refactoring",
+    phrase: "refactor a large codebase",
+    category: "Code",
+    summary: "Restructuring existing code without changing behaviour.",
+    benchmarks: [
+      { slug: "swe-bench-verified", name: "SWE-bench Verified", unit: "%", url: null, weight: 0.7 },
+      { slug: "terminal-bench", name: "Terminal-Bench", unit: "%", url: null, weight: 0.3 },
+    ],
+    candidates: [
+      specimen({
+        ...orionPro,
+        rank: 1,
+        reason: "Holds the whole repo in context and keeps types intact across files.",
+        scores: [
+          { benchmark: "swe-bench-verified", value: 74.2, ...bench() },
+          { benchmark: "terminal-bench", value: 58.1, ...bench() },
+        ],
+      }),
+      specimen({
+        ...hx,
+        rank: 2,
+        reason: "Nearly as accurate on multi-file edits, at a third of the price.",
+        scores: [
+          { benchmark: "swe-bench-verified", value: 71.8, ...bench() },
+          { benchmark: "terminal-bench", value: 55, ...bench() },
+        ],
+      }),
+      specimen({
+        ...orionMini,
+        rank: 3,
+        reason: "Fast and cheap for mechanical renames and moves.",
+        scores: [
+          { benchmark: "swe-bench-verified", value: 61.3, ...bench() },
+          { benchmark: "terminal-bench", value: 44.2, ...bench() },
+        ],
+      }),
+      specimen({
+        ...k3,
+        rank: 4,
+        reason: "Open weights, for code that can't leave your machines.",
+        scores: [{ benchmark: "swe-bench-verified", value: 52.6, ...bench() }],
+      }),
+    ],
+  },
+  {
+    slug: "writing",
+    name: "Writing",
+    phrase: "draft docs, posts or emails",
+    category: "Writing",
+    summary: "Drafting prose from a brief.",
+    benchmarks: [],
+    candidates: [
+      specimen({ ...hx, rank: 1, reason: "Plain, specific prose that follows a style guide.", scores: [] }),
+      specimen({ ...orionPro, rank: 2, reason: "Better on long structured documents.", scores: [] }),
+    ],
+  },
+  {
+    slug: "image-generation",
+    name: "Image generation",
+    phrase: "generate images",
+    category: "Visual",
+    summary: "Producing images from a text prompt.",
+    benchmarks: [],
+    candidates: [],
+  },
 ];

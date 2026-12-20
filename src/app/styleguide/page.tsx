@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { TaskFinder } from "@/components/finder/task-finder";
 import { buttonClasses, Button } from "@/components/ui/button";
 import { Datasheet } from "@/components/ui/datasheet";
 import { Kbd } from "@/components/ui/kbd";
@@ -24,6 +25,8 @@ import {
   CONTEXT_OPTIONS,
   DATASHEET_ROWS,
   DATASHEET_SOURCES,
+  FINDER_SOURCES,
+  FINDER_TASKS,
   PRICES,
   SPECIMEN_DATE,
   SWE_BENCH,
@@ -51,6 +54,7 @@ const CONTENTS = [
   ["kbd", "Kbd"],
   ["button", "Button"],
   ["theme-toggle", "ThemeToggle"],
+  ["task-finder", "TaskFinder"],
 ] as const;
 
 const PRICE_THRESHOLD = 1;
@@ -606,6 +610,27 @@ export default function StyleguidePage() {
                 <ThemeToggle />
                 <span className="text-ui-sm text-muted">Both plates control the whole page.</span>
               </div>
+            )}
+          </Plates>
+        </Section>
+
+        {/* §15 TaskFinder */}
+        <Section
+          id="task-finder"
+          n={15}
+          title="TaskFinder"
+          file="src/components/finder/task-finder.tsx"
+          summary="The homepage finder, composed from the primitives above, on specimen data. Defaults are refactoring, quality, free, so the editorial pick is pushed out by the budget. Try speed, then image generation for the empty state."
+        >
+          <Plates fig={18} layout="stack">
+            {(edition) => (
+              <TaskFinder
+                tasks={FINDER_TASKS}
+                sources={FINDER_SOURCES}
+                syncUrl={false}
+                shortcuts={false}
+                idPrefix={`specimen-${edition}`}
+              />
             )}
           </Plates>
         </Section>

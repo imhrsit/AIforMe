@@ -20,6 +20,37 @@ export function formatUsd(value: number): string {
   }).format(value);
 }
 
+/** Fraction digits formatUsd uses for this value. */
+export function usdFractionDigits(value: number): number {
+  const text = formatUsd(value);
+  const dot = text.indexOf(".");
+  return dot < 0 ? 0 : text.length - dot - 1;
+}
+
+/** 1000000 -> "1M", 1048576 -> "1M", 200000 -> "200K", 131072 -> "131K". */
+export function formatTokens(value: number): string {
+  if (value >= 1_000_000) return `${Number((value / 1_000_000).toFixed(1)).toString().replace(/\.0$/, "")}M`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)}K`;
+  return String(value);
+}
+
+const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+/** "2026-12-20" -> "SUN". UTC, so server and browser agree. */
+export function formatWeekday(isoDate: string): string {
+  const [year, month, day] = isoDate.slice(0, 10).split("-").map(Number);
+  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+}
+
+/** Whole days from `from` to `to`, both ISO dates. */
+export function daysBetween(from: string, to: string): number {
+  const ms = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((ms(to) - ms(from)) / 86_400_000);
+}
+
 export function formatNumber(value: number, decimals = 0): string {
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: decimals,

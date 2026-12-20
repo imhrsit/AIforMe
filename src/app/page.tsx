@@ -1,22 +1,39 @@
-import Link from "next/link";
+import { TaskFinder } from "@/components/finder/task-finder";
+import { MarketsIndex } from "@/components/home/markets-index";
+import { Masthead } from "@/components/home/masthead";
+import { SiteFooter } from "@/components/home/site-footer";
+import { Tape } from "@/components/home/tape";
+import { SectionLabel } from "@/components/ui/section-label";
+import { getHomeData } from "@/db/queries/home";
 
-import { buttonClasses } from "@/components/ui/button";
-import { Rule } from "@/components/ui/rule";
+/** Static, regenerated in the background at most hourly (see getHomeData). */
+export default async function Home() {
+  const data = await getHomeData();
 
-/** Placeholder until the task finder is built. */
-export default function Home() {
   return (
-    <main className="mx-auto max-w-[90rem] px-4 py-24 md:px-8">
-      <Rule weight="ink" label="AIforMe" aside="In production" />
-      <h1 className="mt-10 max-w-[18ch] font-serif text-d3 md:text-d1">Which model, and why.</h1>
-      <p className="mt-5 max-w-[52ch] text-ui text-muted">
-        The task finder is being typeset. The design system is ready for review.
-      </p>
-      <p className="mt-8">
-        <Link href="/styleguide" className={buttonClasses("solid")}>
-          Open the styleguide
-        </Link>
-      </p>
-    </main>
+    <div className="mx-auto max-w-[90rem] px-4 md:px-8">
+      <Masthead printedAt={data.printedAt} />
+      <div className="mt-3">
+        <Tape items={data.ticker} />
+      </div>
+
+      <main>
+        <section id="finder" aria-labelledby="finder-title" className="scroll-mt-6 pt-14 md:pt-20">
+          <SectionLabel as="h2" id="finder-title" className="mb-5" tone="ink">
+            §1 The finder
+          </SectionLabel>
+          <TaskFinder tasks={data.tasks} sources={data.sources} />
+        </section>
+
+        <MarketsIndex
+          tasks={data.tasks}
+          newModels={data.newModels}
+          priceMoves={data.priceMoves}
+          printedAt={data.printedAt}
+        />
+      </main>
+
+      <SiteFooter sources={data.sources} printedAt={data.printedAt} />
+    </div>
   );
 }

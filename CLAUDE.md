@@ -58,3 +58,4 @@ Copy is short, specific and a little dry, like a good spec sheet: "Best for refa
 - Accessibility: semantic HTML, a visible focus state (2px ink outline, 2px offset), WCAG AA contrast, everything reachable by keyboard.
 - Before finishing any task, run typecheck, lint and build, and fix whatever fails.
 - The user handles git. Do not commit, branch or push.
+x
