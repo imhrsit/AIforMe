@@ -1,26 +1,259 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * The Datasheet: design tokens.
+ *
+ * Colour roles are CSS variables so a subtree can switch edition with
+ * data-theme="paper" | "night". The hex values are mirrored in
+ * src/lib/design-tokens.ts for the styleguide; keep the two in sync.
+ */
+
+:root,
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #f3f0e8; /* paper */
+  --fg: #111111; /* ink */
+  --muted: #6b6b6b; /* graphite */
+  --rule: #d8d3c7; /* hairline */
+  --signal: #e4572e; /* vermilion: verdict, new, live */
+  --good: #2f7d4f; /* green: free, good price */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Night edition. Secondary text and hairlines are tints of paper on ink,
+   so graphite keeps AA contrast on the dark ground. */
+[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0e0e0c;
+  --fg: #f3f0e8;
+  --muted: #979690;
+  --rule: #373734;
+  --signal: #e4572e;
+  --good: #2f7d4f;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0e0e0c;
+    --fg: #f3f0e8;
+    --muted: #979690;
+    --rule: #373734;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:root {
+  --rule-hair: 1px;
+  --rule-ink: 3px;
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-slow: 200ms;
+}
+
+/* Drop Tailwind's defaults so only Datasheet values exist. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  --spacing: 0.25rem; /* 4px base */
+  --radius-input: 2px; /* the only allowed radius */
+
+  /* Type scale */
+  --text-d1: 4rem; /* 64 serif display */
+  --text-d1--line-height: 1;
+  --text-d1--letter-spacing: -0.015em;
+  --text-d2: 3rem; /* 48 */
+  --text-d2--line-height: 1.04;
+  --text-d2--letter-spacing: -0.01em;
+  --text-d3: 2.25rem; /* 36 */
+  --text-d3--line-height: 1.08;
+  --text-ui: 0.9375rem; /* 15 UI */
+  --text-ui--line-height: 1.5;
+  --text-ui-sm: 0.8125rem; /* 13 UI */
+  --text-ui-sm--line-height: 1.45;
+  --text-mono: 0.8125rem; /* 13 mono */
+  --text-mono--line-height: 1.45;
+  --text-mono-sm: 0.6875rem; /* 11 mono */
+  --text-mono-sm--line-height: 1.35;
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-signal: var(--signal);
+  --color-good: var(--good);
+
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono--font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* Small-caps mono margin label: "FIG. 1", "§2 PRICING". */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  input,
+  textarea,
+  select {
+    border-radius: var(--radius-input);
+  }
+
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-feature-settings: "tnum" 1, "zero" 1;
+  }
+
+  ::selection {
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+}
+
+/* Motion: fast and mechanical. Everything here is opt-in to motion. */
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes flap {
+  from {
+    opacity: 0.35;
+    transform: translateY(-18%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-draw {
+    transform-origin: left center;
+    animation: draw-x var(--dur-slow) var(--ease-out) both;
+  }
+
+  .motion-row {
+    animation: row-in var(--dur-base) var(--ease-out) both;
+    animation-delay: calc(var(--row, 0) * 24ms);
+  }
+
+  /* The one live dot. Blinks like an LED, never pulses or glows. */
+  .motion-live {
+    animation: blink 1.2s steps(1, end) infinite;
+  }
+
+  .motion-flap {
+    animation: flap 40ms var(--ease-out) both;
+  }
+
+  .ticker-track {
+    animation: tape var(--tape-duration, 40s) linear infinite;
+  }
+
+  .ticker:hover .ticker-track,
+  .ticker-track:focus-within,
+  .ticker[data-paused] .ticker-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Reduced motion: the tape becomes a static list. */
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    width: auto;
+  }
+
+  .ticker-track > ul {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
+
+  .ticker-duplicate,
+  .ticker-pause {
+    display: none;
+  }
 }
