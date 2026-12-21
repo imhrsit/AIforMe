@@ -17,8 +17,13 @@ export type SentenceOption = {
 
 type SentenceSelectProps = {
   options: SentenceOption[];
-  /** What this slot chooses, e.g. "Task". Read as the control's name. */
+  /** What this slot chooses, e.g. "Task". Titles the phone sheet. */
   label: string;
+  /**
+   * The name a screen reader announces, when the sentence around the slot
+   * says more than `label`, e.g. "I need to". Defaults to `label`.
+   */
+  accessibleName?: string;
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
@@ -45,6 +50,7 @@ const PAGE = 10;
 export function SentenceSelect({
   options,
   label,
+  accessibleName,
   value,
   defaultValue,
   onChange,
@@ -56,6 +62,7 @@ export function SentenceSelect({
 }: SentenceSelectProps) {
   const id = useId();
   const labelId = `${id}-label`;
+  const hintId = `${id}-hint`;
   const listId = `${id}-list`;
   const optionId = (i: number) => `${id}-opt-${i}`;
 
@@ -273,7 +280,12 @@ export function SentenceSelect({
   return (
     <span className={cn("relative", className)}>
       <span id={labelId} className="sr-only">
-        {label}
+        {accessibleName ?? label}
+      </span>
+      <span id={hintId} className="sr-only">
+        {filterable
+          ? "Press Enter or Down to open. Type to filter, arrows to move, Enter to choose, Escape to close."
+          : "Press Enter or Down to open. Arrows or the first letter to move, Enter to choose, Escape to close."}
       </span>
       <span
         id={triggerId}
@@ -281,6 +293,7 @@ export function SentenceSelect({
         role="combobox"
         tabIndex={0}
         aria-labelledby={labelId}
+        aria-describedby={hintId}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}

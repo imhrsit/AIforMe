@@ -5,6 +5,15 @@ import { SiteFooter } from "@/components/home/site-footer";
 import { Tape } from "@/components/home/tape";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getHomeData } from "@/db/queries/home";
+import { pageMetadata } from "@/lib/site-url";
+
+export const metadata = pageMetadata({
+  title: "AIforMe: which AI model to use, task by task",
+  description:
+    "Pick the AI model for coding, refactoring, debugging, writing, agents and more. One verdict per task, backed by benchmarks, price, speed and real outputs. Updated daily.",
+  path: "/",
+  absoluteTitle: true,
+});
 
 /** Static, regenerated in the background at most hourly (see getHomeData). */
 export default async function Home() {
@@ -17,7 +26,7 @@ export default async function Home() {
         <Tape items={data.ticker} />
       </div>
 
-      <main>
+      <main id="main" tabIndex={-1} className="outline-none">
         <section id="finder" aria-labelledby="finder-title" className="scroll-mt-6 pt-14 md:pt-20">
           <SectionLabel as="h2" id="finder-title" className="mb-5" tone="ink">
             §1 The finder

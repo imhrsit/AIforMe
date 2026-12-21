@@ -10,7 +10,8 @@ export const GOOD_BLENDED_PRICE = 1;
 export const FINDER_DEFAULTS: { task: string; priority: Priority; budget: Budget } = {
   task: "refactoring",
   priority: "quality",
-  budget: "free",
+  // Most readers already pay for a $20 plan, and every task has three contenders there.
+  budget: "under-20",
 };
 
 export const ARTIFICIAL_ANALYSIS_URL = "https://artificialanalysis.ai/";

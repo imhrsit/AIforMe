@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { PartNumber } from "@/components/ui/part-number";
 import { bestIndices, type Better } from "@/lib/compare";
-import { formatDate, formatNumber, formatUsd } from "@/lib/format";
+import { formatDate, formatNumber, formatUsd, unitRepeatsName } from "@/lib/format";
 import { blendedOf, type ModelDetail } from "@/lib/model-data";
 
 type Row = {
@@ -41,7 +41,7 @@ export function CompareTable({ models, removeHref }: { models: ModelDetail[]; re
     .sort((a, b) => a[1].name.localeCompare(b[1].name))
     .map(([slug, b]) => ({
       label: b.name,
-      unit: b.unit,
+      unit: unitRepeatsName(b.name, b.unit) ? undefined : b.unit,
       values: models.map((m) => m.scores.find((s) => s.benchmark === slug)?.value ?? null),
       better: b.higher ? "higher" : "lower",
       format: (v) => formatNumber(v, 1),
@@ -63,7 +63,7 @@ export function CompareTable({ models, removeHref }: { models: ModelDetail[]; re
             <span className="inline-block w-4 text-left">
               {best.includes(i) ? (
                 <>
-                  <span aria-hidden className="ml-1 text-signal">
+                  <span aria-hidden className="ml-1 text-fg">
                     ✓
                   </span>
                   <span className="sr-only"> (better)</span>
@@ -136,7 +136,7 @@ export function CompareTable({ models, removeHref }: { models: ModelDetail[]; re
         </tbody>
       </table>
       <p className="mt-3 text-ui-sm text-muted">
-        <span aria-hidden className="text-signal">
+        <span aria-hidden className="text-fg">
           ✓
         </span>{" "}
         marks the better value in a row when at least two models have one.

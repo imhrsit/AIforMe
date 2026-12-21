@@ -12,7 +12,7 @@
 import { config } from "dotenv";
 import { inArray } from "drizzle-orm";
 
-import { createDb } from "./client";
+import { createDb, directDatabaseUrl } from "./client";
 import { appPlanModels, appPlans, apps, models } from "./schema";
 
 config({ quiet: true });
@@ -240,7 +240,7 @@ const APPS: AppSeed[] = [
 ];
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  const url = directDatabaseUrl();
   if (!url) throw new Error("Set DATABASE_URL in .env first.");
   const db = createDb(url);
 

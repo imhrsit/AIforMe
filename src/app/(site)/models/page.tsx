@@ -3,11 +3,14 @@ import type { Metadata } from "next";
 import { ModelsIndex } from "@/components/model/models-index";
 import { SectionLabel } from "@/components/ui/section-label";
 import { listModels } from "@/db/queries/models";
+import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/site-url";
 
-export const metadata: Metadata = {
-  title: "All models",
-  description: "Every published AI model with its latest price, speed and context window. Filter by provider, modality, open weights and price.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Every AI model: price, speed and context window",
+  description: "Every published AI model with its latest price per 1M tokens, output speed and context window. Filter by provider, modality, open weights and price.",
+  path: "/models",
+  image: DEFAULT_OG_IMAGE,
+});
 
 export default async function ModelsPage() {
   const models = await listModels();

@@ -26,7 +26,9 @@ export default function LoginLayout({ children }: { children: ReactNode }) {
         </div>
         <Rule weight="ink" />
       </header>
-      <main className="pt-10">{children}</main>
+      <main id="main" tabIndex={-1} className="pt-10 outline-none">
+        {children}
+      </main>
     </div>
   );
 }

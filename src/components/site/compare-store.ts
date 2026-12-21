@@ -5,6 +5,8 @@
  */
 import { useSyncExternalStore } from "react";
 
+import { trackEvent } from "@/lib/analytics";
+
 export type CompareItem = { slug: string; name: string };
 
 export const COMPARE_MAX = 3;
@@ -81,6 +83,7 @@ export const compareStore = {
     } else {
       const next = [...items, item];
       commit(next, `Added ${item.name} to compare, ${next.length} of ${COMPARE_MAX}.`);
+      trackEvent("Compare add", { model: item.slug });
     }
   },
   remove(slug: string) {

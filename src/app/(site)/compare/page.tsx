@@ -7,11 +7,14 @@ import { buttonClasses } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getModelDetail } from "@/db/queries/models";
+import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/site-url";
 
-export const metadata: Metadata = {
-  title: "Compare models",
-  description: "Up to three AI models side by side: price, speed, context and benchmarks, with the better value in each row marked.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Compare AI models side by side",
+  description: "Up to three AI models side by side: price, speed, context window and benchmarks, with the better value in each row marked.",
+  path: "/compare",
+  image: DEFAULT_OG_IMAGE,
+});
 
 const MAX = 3;
 const SLUG = /^[a-z0-9][a-z0-9._:/-]{0,99}$/i;

@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, type Column } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { getDb } from "@/db";
+import { runtimeDatabaseUrl } from "@/db/client";
 import {
   appPlanModels,
   appPlans,
@@ -19,7 +20,7 @@ import type { ModelDetail, ModelRow } from "@/lib/model-data";
 
 const approved = (reviewStatus: Column) => eq(reviewStatus, "approved");
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
-const configured = () => Boolean(process.env.DATABASE_URL_POOLED);
+const configured = () => Boolean(runtimeDatabaseUrl());
 
 /** Every published model with its latest price and speed, newest first. */
 export async function listModels(): Promise<ModelRow[]> {

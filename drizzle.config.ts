@@ -12,7 +12,8 @@ export default defineConfig({
   out: "./drizzle",
   // Must match the `casing` passed to drizzle() in src/db/client.ts.
   casing: "snake_case",
-  dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+  // DATABASE_URL_UNPOOLED is the direct string when the env came from Neon's Vercel integration (`vercel env pull`).
+  dbCredentials: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || "" },
   strict: true,
   verbose: true,
 });

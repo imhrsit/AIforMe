@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { AddToCompare } from "@/components/site/compare-tray";
 import { SortHeader, useSort, type SortColumn } from "@/components/site/sortable";
 import { PartNumber } from "@/components/ui/part-number";
-import { formatNumber, formatTokens, formatUsd } from "@/lib/format";
+import { formatNumber, formatTokens, formatUsd, unitRepeatsName } from "@/lib/format";
 
 export type RankingRow = {
   slug: string;
@@ -34,7 +34,7 @@ export function RankingTable({ rows, benchmarks, caption }: RankingTableProps) {
     ...benchmarks.map(
       (b): SortColumn<RankingRow> => ({
         key: `b:${b.slug}`,
-        label: b.unit === "%" ? b.name : `${b.name} (${b.unit})`,
+        label: b.unit === "%" || unitRepeatsName(b.name, b.unit) ? b.name : `${b.name} (${b.unit})`,
         value: (r) => r.scores[b.slug] ?? null,
         firstDir: "desc",
         align: "right",

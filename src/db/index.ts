@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createDb, type Db } from "./client";
+import { createDb, runtimeDatabaseUrl, type Db } from "./client";
 
 let instance: Db | undefined;
 
@@ -10,10 +10,10 @@ let instance: Db | undefined;
  */
 export function getDb(): Db {
   if (!instance) {
-    const url = process.env.DATABASE_URL_POOLED;
+    const url = runtimeDatabaseUrl();
     if (!url) {
       throw new Error(
-        "DATABASE_URL_POOLED is not set. Copy .env.example to .env and add the pooled Neon connection string (see docs/neon-setup.md).",
+        "No database URL: set DATABASE_URL_POOLED (or DATABASE_URL) to the Neon connection string. See docs/neon-setup.md.",
       );
     }
     instance = createDb(url);

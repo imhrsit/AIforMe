@@ -10,6 +10,8 @@ import { SectionLabel } from "@/components/ui/section-label";
 import { getHomeData } from "@/db/queries/home";
 import { getModelDetail, getModelSlugs } from "@/db/queries/models";
 import { formatDate, formatTokens, formatUsd } from "@/lib/format";
+import { fitSentences } from "@/lib/seo";
+import { pageMetadata } from "@/lib/site-url";
 import { standing } from "@/lib/standing";
 
 const GRID = "grid grid-cols-4 gap-x-4 md:grid-cols-12 md:gap-x-6";
@@ -34,10 +36,13 @@ export async function generateMetadata({ params }: PageProps<"/models/[...slug]"
       ? `${formatUsd(model.inputUsdPerMtok)} / ${formatUsd(model.outputUsdPerMtok)} per 1M tokens`
       : null,
   ].filter(Boolean);
-  return {
-    title: `${model.name} (${model.slug})`,
-    description: `${model.name} by ${model.provider}${facts.length ? `: ${facts.join(", ")}` : ""}. Benchmarks, speed, price history and where to use it.`,
-  };
+  const path = model.slug.split("/").map(encodeURIComponent).join("/");
+  return pageMetadata({
+    title: `${model.name}: price, speed and benchmarks`,
+    description: fitSentences([`${model.name} (${model.slug}) by ${model.provider}${facts.length ? `: ${facts.join(", ")}` : ""}.`, "Benchmarks, speed, price history and the tasks it's best for."]),
+    path: `/models/${path}`,
+    image: { url: `/og/models/${path}`, alt: `Datasheet header for ${model.name}: part number, provider, dates, context window, price and speed.` },
+  });
 }
 
 export default async function ModelPage({ params }: PageProps<"/models/[...slug]">) {
@@ -60,21 +65,23 @@ export default async function ModelPage({ params }: PageProps<"/models/[...slug]
           <PartNumber slug={model.slug} className="mt-4" />
           {model.description ? <p className="mt-4 max-w-[62ch] text-ui text-pretty">{model.description}</p> : null}
         </div>
-        <dl className="col-span-4 grid grid-cols-[auto_1fr] content-end gap-x-4 border-t border-fg md:col-span-4">
-          {[
-            ["Provider", model.provider],
-            ["Released", model.releasedAt ? formatDate(model.releasedAt) : "—"],
-            ["First seen", formatDate(model.firstSeen)],
-          ].map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="label border-b border-rule py-2 text-muted">{k}</dt>
-              <dd className="border-b border-rule py-2 text-right font-mono text-mono-sm">{v}</dd>
-            </div>
-          ))}
-          <dd className="col-span-2 pt-2 text-right">
+        <div className="col-span-4 flex flex-col justify-end md:col-span-4">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 border-t border-fg">
+            {[
+              ["Provider", model.provider],
+              ["Released", model.releasedAt ? formatDate(model.releasedAt) : "—"],
+              ["First seen", formatDate(model.firstSeen)],
+            ].map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="label border-b border-rule py-2 text-muted">{k}</dt>
+                <dd className="border-b border-rule py-2 text-right font-mono text-mono-sm">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="pt-2 text-right">
             <AddToCompare slug={model.slug} name={model.name} />
-          </dd>
-        </dl>
+          </p>
+        </div>
       </header>
 
       {model.summary || model.strengths.length || model.weaknesses.length ? (

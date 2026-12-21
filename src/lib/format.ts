@@ -9,6 +9,9 @@ export function formatDate(isoDate: string): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** "AA Intelligence Index" already says "index"; don't print the unit after it again. */
+export const unitRepeatsName = (name: string, unit: string) => name.toLowerCase().endsWith(unit.toLowerCase());
+
 /** USD with two decimals; up to three below $1 and four below $0.10, so $0.125 and $0.0375 stay exact. */
 export function formatUsd(value: number): string {
   const max = value > 0 && value < 0.1 ? 4 : value > 0 && value < 1 ? 3 : 2;

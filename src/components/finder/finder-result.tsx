@@ -9,8 +9,9 @@ import { ScoreBarGroup } from "@/components/ui/score-bar";
 import { SectionLabel } from "@/components/ui/section-label";
 import { SplitFlapNumber } from "@/components/ui/split-flap-number";
 import { Verdict } from "@/components/ui/verdict";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/cn";
-import { formatDate, formatPlanPrice, usdFractionDigits } from "@/lib/format";
+import { formatDate, formatPlanPrice, unitRepeatsName, usdFractionDigits } from "@/lib/format";
 import type { FinderCandidate, FinderTask, Provenance, SourceRef } from "@/lib/home-data";
 import { BUDGET_LABELS, isFreePlan, LOOSER_BUDGET, type Budget, type Recommendation } from "@/lib/recommend";
 
@@ -108,7 +109,7 @@ export function FinderResult({ task, result, budget, sources, idPrefix, onBudget
       </div>
 
       <p className="mt-10 border-t border-rule pt-3">
-        <Link href={`/tasks/${task.slug}`} className={buttonClasses("text")}>
+        <Link href={`/tasks/${task.slug}#outputs`} className={buttonClasses("text")} onClick={() => trackEvent("See outputs", { task: task.slug })}>
           See the outputs for {task.name.toLowerCase()} &rarr;
         </Link>
       </p>
@@ -207,7 +208,7 @@ function Benchmarks({
         return (
           <div key={benchmark.slug}>
             <ScoreBarGroup
-              caption={`${benchmark.name} · ${benchmark.unit}`}
+              caption={unitRepeatsName(benchmark.name, benchmark.unit) ? benchmark.name : `${benchmark.name} · ${benchmark.unit}`}
               max={max}
               items={scored.map(({ model, score }) => ({
                 key: model.slug,

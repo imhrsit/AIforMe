@@ -50,6 +50,7 @@ import {
 export const metadata: Metadata = {
   title: "Styleguide",
   description: "The Datasheet: tokens and primitives for AIforMe, in paper and night edition.",
+  robots: { index: false, follow: true },
 };
 
 const CONTENTS = [
@@ -99,7 +100,7 @@ export default function StyleguidePage() {
     <div className="relative mx-auto max-w-[90rem] px-4 pb-24 md:px-8">
       <GridOverlay />
 
-      <div className="relative">
+      <main id="main" tabIndex={-1} className="relative outline-none">
         {/* Masthead */}
         <header className="flex items-center justify-between gap-4 border-b border-fg py-3">
           <p className="flex items-baseline gap-3">
@@ -774,7 +775,7 @@ export default function StyleguidePage() {
             </p>
           </div>
         </footer>
-      </div>
+      </main>
     </div>
   );
 }

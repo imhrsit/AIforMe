@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { getDb } from "@/db";
+import { runtimeDatabaseUrl } from "@/db/client";
 import { models, samples, taskPrompts, tasks } from "@/db/schema";
 
 export type OutputSample = {
@@ -27,7 +28,7 @@ export async function getTaskSlugs(): Promise<string[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("tasks");
-  if (!process.env.DATABASE_URL_POOLED) return [];
+  if (!runtimeDatabaseUrl()) return [];
   const rows = await getDb().select({ slug: tasks.slug }).from(tasks).orderBy(asc(tasks.sortOrder));
   return rows.map((r) => r.slug);
 }
@@ -37,7 +38,7 @@ export async function getTaskOutputs(taskSlug: string): Promise<TaskPromptWithOu
   "use cache";
   cacheLife("hours");
   cacheTag("tasks", `task:${taskSlug}`);
-  if (!process.env.DATABASE_URL_POOLED) return [];
+  if (!runtimeDatabaseUrl()) return [];
 
   const db = getDb();
   const [promptRows, sampleRows] = await db.batch([

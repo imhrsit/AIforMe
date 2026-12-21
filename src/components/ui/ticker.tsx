@@ -29,8 +29,8 @@ type TickerProps = {
 
 /**
  * Ticker tape of launches and price changes. Pauses on hover, on focus and
- * with the Pause button (WCAG 2.2.2). Under reduced motion it renders as a
- * static, wrapping list and the button is hidden.
+ * with the Pause button (WCAG 2.2.2). Under reduced motion it stands still
+ * as one row you scroll sideways, and the button is hidden.
  */
 export function Ticker({ items, label = "Tape", secondsPerItem = 5, className }: TickerProps) {
   const [paused, setPaused] = useState(false);
@@ -46,7 +46,8 @@ export function Ticker({ items, label = "Tape", secondsPerItem = 5, className }:
         {label}
       </div>
 
-      <div className="relative min-w-0 flex-1 overflow-hidden">
+      {/* Focusable so the tape pauses for keyboard users and, under reduced motion, scrolls sideways. */}
+      <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden" tabIndex={0} role="group" aria-label="Tape items">
         <div
           className="ticker-track flex w-max"
           style={{ "--tape-duration": `${items.length * secondsPerItem}s` } as CSSProperties}

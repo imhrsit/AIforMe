@@ -17,3 +17,16 @@ export function createDb(connectionString: string) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+
+/*
+ * Two naming schemes meet here. This project's .env: DATABASE_URL is the
+ * direct string and DATABASE_URL_POOLED the pooled one. Neon's Vercel
+ * integrations: DATABASE_URL is pooled and DATABASE_URL_UNPOOLED direct.
+ * Both strings work over the HTTP driver, so each lookup takes either.
+ */
+
+/** For the app at runtime: the pooled string when there is one. */
+export const runtimeDatabaseUrl = () => process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL || undefined;
+
+/** For migrations and scripts: the direct string. */
+export const directDatabaseUrl = () => process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || undefined;

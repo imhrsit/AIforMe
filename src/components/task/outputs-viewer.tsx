@@ -169,8 +169,8 @@ export function OutputsViewer({ prompts }: { prompts: ViewerPrompt[] }) {
 
             {/* Phones: which column is showing, and a way to jump. */}
             {outputs.length > 1 ? (
-              <span className="ml-auto flex items-center gap-2 md:hidden">
-                <span className="font-mono text-mono-sm" aria-live="polite">
+              <span className="ml-auto flex items-center gap-0.5 md:hidden">
+                <span className="mr-1.5 font-mono text-mono-sm" aria-live="polite">
                   {column + 1} / {outputs.length}
                 </span>
                 {outputs.map((o, i) => (
@@ -180,8 +180,11 @@ export function OutputsViewer({ prompts }: { prompts: ViewerPrompt[] }) {
                     onClick={() => showColumn(i)}
                     aria-label={`Show column ${i + 1}: ${o.name}`}
                     aria-current={i === column}
-                    className={cn("size-3 cursor-pointer border border-fg", i === column ? "bg-fg" : "bg-transparent")}
-                  />
+                    // A 12px square to look at, a 24px target to hit (WCAG 2.5.8).
+                    className="grid size-6 cursor-pointer place-items-center"
+                  >
+                    <span aria-hidden className={cn("size-3 border border-fg", i === column ? "bg-fg" : "bg-transparent")} />
+                  </button>
                 ))}
               </span>
             ) : null}

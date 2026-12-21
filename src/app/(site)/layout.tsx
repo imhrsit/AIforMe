@@ -11,7 +11,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <div className="mx-auto max-w-[90rem] px-4 md:px-8">
       <SiteHeader />
-      <main>{children}</main>
+      <main id="main" tabIndex={-1} className="outline-none">
+        {children}
+      </main>
       <SiteFooter sources={sources} printedAt={printedAt} />
     </div>
   );

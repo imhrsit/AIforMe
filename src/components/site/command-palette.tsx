@@ -16,13 +16,28 @@ export function openPalette() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
+/** One fetch per visit, shared by every mount. */
+let index: Promise<PaletteItem[]> | undefined;
+function loadIndex(): Promise<PaletteItem[]> {
+  index ??= fetch("/api/palette")
+    .then((r) => (r.ok ? (r.json() as Promise<PaletteItem[]>) : Promise.reject(new Error(String(r.status)))))
+    .catch((error: unknown) => {
+      index = undefined;
+      throw error;
+    });
+  return index;
+}
+
 /**
  * Cmd/Ctrl+K: jump to any task, any model, or compare. A modal <dialog>, so
  * focus is trapped, Esc closes and focus returns to where it was. The input
- * is an editable combobox driving a grouped listbox.
+ * is an editable combobox driving a grouped listbox. The index of tasks and
+ * models loads when the page goes idle, or on first open if that's sooner.
  */
-export function CommandPalette({ items }: { items: PaletteItem[] }) {
+export function CommandPalette() {
   const router = useRouter();
+  const [items, setItems] = useState<PaletteItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const tray = useCompare();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -32,7 +47,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
 
   const all = useMemo<PaletteItem[]>(
     () => [
-      ...items,
+      ...(items ?? []),
       {
         id: "go-compare",
         group: "Go to",
@@ -56,7 +71,17 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const flat = groups.flatMap((g) => g.items);
 
   useEffect(() => {
+    let live = true;
+    const load = () =>
+      loadIndex().then(
+        (loaded) => live && (setItems(loaded), setFailed(false)),
+        () => live && setFailed(true),
+      );
+    // Older Safari has no requestIdleCallback.
+    const ric = window.requestIdleCallback as Window["requestIdleCallback"] | undefined;
+    const idle = ric ? ric(load, { timeout: 4000 }) : window.setTimeout(load, 2000);
     function show() {
+      void load();
       const el = dialog.current;
       if (!el || el.open) return;
       setQuery("");
@@ -74,6 +99,9 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
     window.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_EVENT, show);
     return () => {
+      live = false;
+      if (ric) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_EVENT, show);
     };
@@ -183,7 +211,11 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
             })}
           </div>
         ))}
-        {flat.length === 0 ? (
+        {items === null ? (
+          <p role="status" className="px-4 py-4 font-mono text-mono-sm text-muted">
+            {failed ? "Couldn't load the index. Close and try again." : "Loading the index."}
+          </p>
+        ) : flat.length === 0 ? (
           <p className="px-4 py-4 font-mono text-mono-sm text-muted">Nothing matches &ldquo;{query}&rdquo;.</p>
         ) : null}
       </div>
@@ -201,12 +233,13 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
 }
 
 /** Header button that opens the palette, with its shortcut. */
-export function PaletteButton({ className }: { className?: string }) {
+/** `className` sets the display (default inline-flex), so callers can hide it on phones, where there's no keyboard to hint at. */
+export function PaletteButton({ className = "inline-flex" }: { className?: string }) {
   return (
     <button
       type="button"
       onClick={openPalette}
-      className={cn("inline-flex cursor-pointer items-center gap-1 text-ui-sm text-muted hover:text-fg", className)}
+      className={cn("cursor-pointer items-center gap-1 text-ui-sm text-muted hover:text-fg", className)}
     >
       <Kbd>⌘</Kbd>
       <Kbd>K</Kbd>

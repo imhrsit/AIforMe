@@ -16,7 +16,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-Creating the Neon database, the connection strings and the Vercel env vars are covered in [docs/neon-setup.md](docs/neon-setup.md).
+Creating the Neon database and the connection strings are covered in [docs/neon-setup.md](docs/neon-setup.md). Going live on Vercel, step by step: [DEPLOY.md](DEPLOY.md).
 
 ## Scripts
 
@@ -26,16 +26,20 @@ Creating the Neon database, the connection strings and the Vercel env vars are c
 | `pnpm build` / `pnpm start` | Production build / serve it |
 | `pnpm typecheck` | Generates route types, then `tsc --noEmit` |
 | `pnpm lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
-| `pnpm check` | typecheck, lint and build, in that order. Run before finishing any task |
+| `pnpm test` | Unit tests (Vitest) |
+| `pnpm check` | typecheck, lint, tests and build, in that order. Run before finishing any task |
 | `pnpm db:generate` | Writes a SQL migration to `drizzle/` from changes in `src/db/schema.ts` |
 | `pnpm db:migrate` | Applies pending migrations (uses the direct `DATABASE_URL`) |
 | `pnpm db:push` | Applies the schema without migration files. Throwaway branches only |
 | `pnpm db:studio` | Drizzle Studio, a table browser |
 | `pnpm db:seed` | Loads tasks and data sources. Idempotent |
+| `pnpm db:seed:plans` | Loads app plans (Claude, ChatGPT, Google AI, Copilot). Insert-only |
+| `pnpm import:outputs` | Imports captured outputs from `content/outputs/` (`--dry` to check only). See [content/outputs/README.md](content/outputs/README.md) |
 
 ## Layout
 
 ```
+content/outputs/      captured side-by-side outputs, imported with pnpm import:outputs
 drizzle/              generated SQL migrations + snapshots (commit these)
 docs/                 setup guides
 src/app/              routes (App Router)

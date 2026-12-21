@@ -9,7 +9,7 @@
 import { config } from "dotenv";
 import { sql } from "drizzle-orm";
 
-import { createDb } from "./client";
+import { createDb, directDatabaseUrl } from "./client";
 import { sources, tasks } from "./schema";
 
 config({ quiet: true });
@@ -165,7 +165,7 @@ const TASKS: Omit<typeof tasks.$inferInsert, "sortOrder">[] = [
 ];
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  const url = directDatabaseUrl();
   if (!url) {
     throw new Error("Set DATABASE_URL (the direct Neon connection string) in .env first.");
   }

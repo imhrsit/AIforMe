@@ -13,6 +13,8 @@ import { getHomeData } from "@/db/queries/home";
 import { getTaskOutputs, getTaskSlugs } from "@/db/queries/tasks";
 import { extractCode } from "@/lib/diff";
 import { blended, recommend } from "@/lib/recommend";
+import { jsonLdScript, rankingJsonLd, taskDescription, taskTitle } from "@/lib/seo";
+import { absoluteUrl, pageMetadata } from "@/lib/site-url";
 import { approxTokens, countWords } from "@/lib/text-stats";
 
 const GRID = "grid grid-cols-4 gap-x-4 md:grid-cols-12 md:gap-x-6";
@@ -31,16 +33,17 @@ async function loadTask(slug: string) {
 
 export async function generateMetadata({ params }: PageProps<"/tasks/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const { task } = await loadTask(slug);
+  const { home, task } = await loadTask(slug);
   if (!task) return { title: "Task not found" };
-  const { pick } = recommend({ candidates: task.candidates, priority: "quality", budget: "no-limit" });
-  return {
-    title: `${task.name}: which model to use`,
-    description: pick
-      ? `For ${task.name.toLowerCase()}, use ${pick.name}. ${pick.reason}`
-      : `${task.summary} The verdict is pending review.`,
-  };
+  const picks = recommend({ candidates: task.candidates, priority: "quality", budget: "no-limit" });
+  return pageMetadata({
+    title: taskTitle(task, home.printedAt),
+    description: taskDescription(task, picks, home.printedAt),
+    path: `/tasks/${task.slug}`,
+  });
 }
+
+const modelPath = (slug: string) => `/models/${slug.split("/").map(encodeURIComponent).join("/")}`;
 
 export default async function TaskPage({ params }: PageProps<"/tasks/[slug]">) {
   const { slug } = await params;
@@ -83,8 +86,15 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[slug]">) {
     contextWindow: c.contextWindow,
   }));
 
+  const jsonLd = rankingJsonLd(
+    taskTitle(task, home.printedAt),
+    absoluteUrl(`/tasks/${task.slug}`),
+    task.candidates.map((c) => ({ name: c.name, url: absoluteUrl(modelPath(c.slug)) })),
+  );
+
   return (
     <article>
+      {task.candidates.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} /> : null}
       <header className={`${GRID} gap-y-4 pt-12 md:pt-16`}>
         <div className="col-span-4 md:col-span-8">
           <SectionLabel tone="ink">{task.category} · Task</SectionLabel>

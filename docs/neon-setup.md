@@ -38,8 +38,8 @@ pnpm db:studio    # optional: browse the tables
 
 ## 5. Vercel
 
-1. In the Vercel project go to **Settings → Environment Variables** and add `DATABASE_URL_POOLED` for Production, Preview and Development. The app never reads `DATABASE_URL` (the direct string), so leave it out of Vercel unless you later run migrations there.
-2. If you connect the database with Neon's Vercel integration instead, check the variable names it creates. It may set `DATABASE_URL` to the pooled string, which doesn't match this project. The app reads `DATABASE_URL_POOLED`.
+1. In the Vercel project go to **Settings → Environment Variables** and add `DATABASE_URL_POOLED` for Production, Preview and Development. The app never needs the direct string at runtime.
+2. Or connect the database with Neon's Vercel integration (see DEPLOY.md). It sets `DATABASE_URL` to the pooled string and `DATABASE_URL_UNPOOLED` to the direct one. The app reads `DATABASE_URL_POOLED` first and falls back to `DATABASE_URL`, so either naming works without renaming anything.
 3. The database is in AWS us-east-2 (Ohio). Vercel's default function region is `iad1` (Washington, D.C.). For lower latency, set the function region to `cle1` (Cleveland) under **Settings → Functions**.
 4. Migrations are **not** part of `pnpm build`, so a preview deploy can't alter the production schema. Run `pnpm db:migrate` from your machine before deploying a change that needs it.
 

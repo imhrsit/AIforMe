@@ -14,6 +14,7 @@ import {
   type Budget,
   type Priority,
 } from "@/lib/recommend";
+import { trackEvent } from "@/lib/analytics";
 import { FINDER_DEFAULTS } from "@/lib/site";
 
 import { FinderResult } from "./finder-result";
@@ -83,6 +84,7 @@ export function TaskFinder({ tasks, sources, syncUrl = true, shortcuts = true, i
 
   function update(patch: Partial<FinderState>) {
     const next = { ...state, ...patch };
+    for (const [field, value] of Object.entries(patch) as [keyof FinderState, string][]) trackEvent("Finder change", { field, value });
     if (!syncUrl) {
       setLocal(next);
       return;
@@ -136,6 +138,7 @@ export function TaskFinder({ tasks, sources, syncUrl = true, shortcuts = true, i
           I need to{" "}
           <SentenceSelect
             label="Task"
+            accessibleName="Task: I need to"
             options={taskOptions}
             value={state.task}
             onChange={(v) => update({ task: v })}
@@ -147,6 +150,7 @@ export function TaskFinder({ tasks, sources, syncUrl = true, shortcuts = true, i
           , I care most about{" "}
           <SentenceSelect
             label="Priority"
+            accessibleName="Priority: I care most about"
             options={priorityOptions}
             value={state.priority}
             onChange={(v) => update({ priority: v as Priority })}
@@ -155,6 +159,7 @@ export function TaskFinder({ tasks, sources, syncUrl = true, shortcuts = true, i
           , and my budget is{" "}
           <SentenceSelect
             label="Budget"
+            accessibleName="Budget: my budget is"
             options={budgetOptions}
             value={state.budget}
             onChange={(v) => update({ budget: v as Budget })}

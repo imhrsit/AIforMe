@@ -101,10 +101,17 @@
   --font-mono--font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-/* Small-caps mono margin label: "FIG. 1", "§2 PRICING". */
+/* Phones: 11px mono is too small to read on a phone held at arm's length; 12px there, 11px from 640px up. */
+@media (width < 40rem) {
+  :root {
+    --text-mono-sm: 0.75rem;
+  }
+}
+
+/* Small-caps mono margin label: "FIG. 1", "§2 PRICING". Same size as mono-sm. */
 @utility label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--text-mono-sm);
   line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -324,15 +331,11 @@ html[data-tray] body {
   }
 }
 
-/* Reduced motion: the tape becomes a static list. */
+/* Reduced motion: the tape stands still, one row, scrolled sideways by hand. */
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track {
-    width: auto;
-  }
-
-  .ticker-track > ul {
-    flex-wrap: wrap;
-    flex-shrink: 1;
+  .ticker-viewport {
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
   .ticker-duplicate,

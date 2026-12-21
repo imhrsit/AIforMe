@@ -2,6 +2,7 @@ import { and, asc, type Column, desc, eq, gte, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { getDb } from "@/db";
+import { runtimeDatabaseUrl } from "@/db/client";
 import {
   appPlanModels,
   appPlans,
@@ -10,6 +11,7 @@ import {
   benchmarks,
   models,
   prices,
+  samples,
   sources,
   speeds,
   taskBenchmarks,
@@ -36,8 +38,8 @@ export async function getHomeData(): Promise<HomeData> {
   const now = new Date();
   const printedAt = isoDate(now);
 
-  if (!process.env.DATABASE_URL_POOLED) {
-    console.warn("DATABASE_URL_POOLED is not set; rendering the homepage without data.");
+  if (!runtimeDatabaseUrl()) {
+    console.warn("No database URL is set; rendering the homepage without data.");
     return { printedAt, configured: false, tasks: [], sources: [], ticker: [], newModels: [], priceMoves: [] };
   }
 
@@ -61,6 +63,8 @@ export async function getHomeData(): Promise<HomeData> {
     priceAsOf,
     speedAsOf,
     scoreAsOf,
+    planAsOf,
+    sampleAsOf,
   ] = await db.batch([
     db.select().from(tasks).orderBy(asc(tasks.sortOrder)),
     db
@@ -187,6 +191,16 @@ export async function getHomeData(): Promise<HomeData> {
       .from(benchmarkScores)
       .where(approved(benchmarkScores.reviewStatus))
       .groupBy(benchmarkScores.sourceSlug),
+    db
+      .select({ source: appPlans.sourceSlug, asOf: sql<string>`max(${appPlans.asOf})` })
+      .from(appPlans)
+      .where(approved(appPlans.reviewStatus))
+      .groupBy(appPlans.sourceSlug),
+    db
+      .select({ source: samples.sourceSlug, asOf: sql<string>`max(${samples.asOf})` })
+      .from(samples)
+      .where(approved(samples.reviewStatus))
+      .groupBy(samples.sourceSlug),
   ]);
 
   const priceBy = new Map(priceRows.map((r) => [r.modelId, r]));
@@ -196,43 +210,49 @@ export async function getHomeData(): Promise<HomeData> {
   const verdictsBy = group(verdictRows, (r) => r.taskSlug);
   const benchmarksBy = group(benchmarkRows, (r) => r.taskSlug);
 
-  const finderTasks: FinderTask[] = taskRows.map((t) => ({
-    slug: t.slug,
-    name: t.name,
-    phrase: t.phrase,
-    category: t.category,
-    summary: t.summary,
-    whatMatters: t.whatMatters,
-    benchmarks: (benchmarksBy.get(t.slug) ?? []).map(({ slug, name, unit, url, weight }) => ({ slug, name, unit, url, weight })),
-    candidates: (verdictsBy.get(t.slug) ?? []).map((v): FinderCandidate => {
-      const price = priceBy.get(v.modelId);
-      const speed = speedBy.get(v.modelId);
-      return {
-        modelId: v.modelId,
-        slug: v.slug,
-        name: v.name,
-        rank: v.rank,
-        reason: v.reason,
-        headline: v.headline,
-        tradeoffs: v.tradeoffs,
-        verdictAsOf: v.asOf,
-        contextWindow: v.contextWindow,
-        openWeights: v.openWeights,
-        modelProvenance: { source: v.modelSource, asOf: isoDate(v.modelUpdatedAt) },
-        inputUsdPerMtok: price?.input ?? null,
-        outputUsdPerMtok: price?.output ?? null,
-        priceProvenance: price ? { source: price.source, asOf: price.asOf } : null,
-        outputTokensPerSecond: speed?.tokensPerSecond ?? null,
-        ttftMs: speed?.ttftMs ?? null,
-        speedProvenance: speed ? { source: speed.source, asOf: speed.asOf } : null,
-        scores: (scoresBy.get(v.modelId) ?? []).map(({ benchmark, value, source, asOf }) => ({ benchmark, value, source, asOf })),
-        plans: (plansBy.get(v.modelId) ?? []).map(({ app, plan, usdPerMonth, inrPerMonth, notes, url }): AppPlan => ({ app, plan, usdPerMonth, inrPerMonth, notes, url })),
-      };
-    }),
-  }));
+  const finderTasks: FinderTask[] = taskRows.map((t) => {
+    // Only the scores this task ranks on: the finder ships to every visitor, and the rest are on the model pages.
+    const counted = new Set((benchmarksBy.get(t.slug) ?? []).map((b) => b.slug));
+    return {
+      slug: t.slug,
+      name: t.name,
+      phrase: t.phrase,
+      category: t.category,
+      summary: t.summary,
+      whatMatters: t.whatMatters,
+      benchmarks: (benchmarksBy.get(t.slug) ?? []).map(({ slug, name, unit, url, weight }) => ({ slug, name, unit, url, weight })),
+      candidates: (verdictsBy.get(t.slug) ?? []).map((v): FinderCandidate => {
+        const price = priceBy.get(v.modelId);
+        const speed = speedBy.get(v.modelId);
+        return {
+          modelId: v.modelId,
+          slug: v.slug,
+          name: v.name,
+          rank: v.rank,
+          reason: v.reason,
+          headline: v.headline,
+          tradeoffs: v.tradeoffs,
+          verdictAsOf: v.asOf,
+          contextWindow: v.contextWindow,
+          openWeights: v.openWeights,
+          modelProvenance: { source: v.modelSource, asOf: isoDate(v.modelUpdatedAt) },
+          inputUsdPerMtok: price?.input ?? null,
+          outputUsdPerMtok: price?.output ?? null,
+          priceProvenance: price ? { source: price.source, asOf: price.asOf } : null,
+          outputTokensPerSecond: speed?.tokensPerSecond ?? null,
+          ttftMs: speed?.ttftMs ?? null,
+          speedProvenance: speed ? { source: speed.source, asOf: speed.asOf } : null,
+          scores: (scoresBy.get(v.modelId) ?? [])
+            .filter((r) => counted.has(r.benchmark))
+            .map(({ benchmark, value, source, asOf }) => ({ benchmark, value, source, asOf })),
+          plans: (plansBy.get(v.modelId) ?? []).map(({ app, plan, usdPerMonth, inrPerMonth, notes, url }): AppPlan => ({ app, plan, usdPerMonth, inrPerMonth, notes, url })),
+        };
+      }),
+    };
+  });
 
   const latestBySource = new Map<string, string>();
-  for (const r of [...priceAsOf, ...speedAsOf, ...scoreAsOf]) {
+  for (const r of [...priceAsOf, ...speedAsOf, ...scoreAsOf, ...planAsOf, ...sampleAsOf]) {
     const current = latestBySource.get(r.source);
     if (!current || r.asOf > current) latestBySource.set(r.source, r.asOf);
   }
