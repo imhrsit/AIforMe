@@ -6,8 +6,9 @@ import { PriceTag } from "@/components/ui/price-tag";
 import { SectionLabel } from "@/components/ui/section-label";
 import { SplitFlapNumber } from "@/components/ui/split-flap-number";
 import { cn } from "@/lib/cn";
-import { formatTokens, formatUsd } from "@/lib/format";
+import { formatPlanPrice, formatTokens } from "@/lib/format";
 import type { FinderCandidate, SourceRef } from "@/lib/home-data";
+import { isFreePlan } from "@/lib/recommend";
 import { GOOD_BLENDED_PRICE } from "@/lib/site";
 
 export function primarySource(pick: FinderCandidate, sourceBy: Map<string, SourceRef>) {
@@ -35,6 +36,7 @@ export function Contender({
           <h3 className="mt-3 font-serif text-d3 text-balance">{model.name}</h3>
           <PartNumber slug={model.slug} size="sm" className="mt-3" />
           <p className="mt-3 text-ui-sm text-pretty">{model.reason}</p>
+          {model.tradeoffs ? <p className="mt-2 text-ui-sm text-pretty text-muted">Tradeoff: {model.tradeoffs}</p> : null}
           <dl className="mt-4 grid grid-cols-[auto_1fr] items-baseline border-t border-rule">
             <Stat label="Price">
               <ModelPrice model={model} />
@@ -93,16 +95,16 @@ export function ModelPrice({ model }: { model: FinderCandidate }) {
       />
     );
   }
-  const plan = model.plans[0];
+  const plan = model.plans.find(isFreePlan) ?? model.plans[0];
   if (plan) {
-    return plan.usdPerMonth === 0 ? (
+    return isFreePlan(plan) ? (
       <span className="inline-flex items-center gap-1.5 border border-good px-1.5 py-0.5">
         <span aria-hidden className="size-1.5 bg-good" />
         Free in {plan.app}
       </span>
     ) : (
       <span>
-        {formatUsd(plan.usdPerMonth)}/mo in {plan.app}
+        {formatPlanPrice(plan)} in {plan.app} {plan.plan}
       </span>
     );
   }

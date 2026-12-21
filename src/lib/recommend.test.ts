@@ -117,11 +117,29 @@ describe("recommend", () => {
     expect(r.explanation).toBeNull();
   });
 
+  it("counts an INR-only plan at or under ₹2,000 as under $20/month", () => {
+    const inrOnly = model({ slug: "g/inr-only", rank: 1, plans: [{ app: "Google AI", plan: "Pro", usdPerMonth: null, inrPerMonth: 1950 }] });
+    const pricey = model({ slug: "g/pricey", rank: 2, plans: [{ app: "Google AI", plan: "Ultra", usdPerMonth: null, inrPerMonth: 6500 }] });
+    expect(fitsBudget(inrOnly, "under-20")).toBe(true);
+    expect(fitsBudget(pricey, "under-20")).toBe(false);
+    expect(fitsBudget(model({ slug: "g/free", rank: 3, plans: [{ app: "X", plan: "Free", usdPerMonth: null, inrPerMonth: 0 }] }), "free")).toBe(true);
+  });
+
   it("keeps only models sold per token for the API budget", () => {
     const planOnly = model({ slug: "p/plan-only", rank: 0, plans: [{ app: "Chat", plan: "Pro", usdPerMonth: 20 }] });
     const r = recommend({ candidates: [planOnly, ...ALL], priority: "quality", budget: "api" });
     expect(r.pick).toBe(alpha);
     expect(r.explanation).toBe("plan-only isn't sold per token, so this is the highest-ranked model sold per token.");
+  });
+
+  it("keeps only open-weights models for the self-hosted budget", () => {
+    const open = model({ slug: "o/open", rank: 3, openWeights: true });
+    const r = recommend({ candidates: [alpha, bravo, open], priority: "quality", budget: "open-weights" });
+    expect(r.pick).toBe(open);
+    expect(r.explanation).toBe("alpha doesn't publish its weights, so this is the highest-ranked open-weights model.");
+    expect(recommend({ candidates: [alpha], priority: "quality", budget: "open-weights" }).explanation).toBe(
+      "Nothing on this task's shortlist has open weights.",
+    );
   });
 
   it("picks the cheapest remaining model as the budget pick", () => {

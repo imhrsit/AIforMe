@@ -97,18 +97,19 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[slug]">) {
         {pick ? (
           <div className={`${GRID} gap-y-10`}>
             <Verdict
-              className="col-span-4 md:col-span-6"
+              className="col-span-4 md:col-span-12 lg:col-span-6"
               as="h2"
               kicker="The pick"
-              headline={<>Use {pick.name} for this.</>}
+              headline={pick.headline ?? <>Use {pick.name} for this.</>}
               deck={pick.reason}
               updated={pick.verdictAsOf}
               source={primarySource(pick, sourceBy)}
             >
               <PartNumber slug={pick.slug} />
+              {pick.tradeoffs ? <p className="mt-3 text-ui-sm text-muted">Tradeoff: {pick.tradeoffs}</p> : null}
             </Verdict>
-            <Contender className="col-span-4 md:col-span-3" label="Runner-up" model={runnerUp} empty="No runner-up yet." />
-            <Contender className="col-span-4 md:col-span-3" label="Budget pick" model={budgetPick} empty="No third model on the shortlist yet." />
+            <Contender className="col-span-4 md:col-span-6 lg:col-span-3" label="Runner-up" model={runnerUp} empty="No runner-up yet." />
+            <Contender className="col-span-4 md:col-span-6 lg:col-span-3" label="Budget pick" model={budgetPick} empty="No third model on the shortlist yet." />
           </div>
         ) : (
           <div className="border-t-(length:--rule-ink) border-fg pt-3">

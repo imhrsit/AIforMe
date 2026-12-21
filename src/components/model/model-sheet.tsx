@@ -139,19 +139,22 @@ export function PlansTable({ plans }: { plans: PlanRow[] }) {
                 p.app
               )}{" "}
               <span className="text-muted">{p.plan}</span>
+              {p.notes ? <span className="block text-ui-sm text-muted">{p.notes}</span> : null}
             </th>
             <td className="py-1.5 text-right font-mono text-mono-sm whitespace-nowrap">
-              {p.usdPerMonth === 0 ? (
+              {p.usdPerMonth === 0 || p.inrPerMonth === 0 ? (
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden className="size-1.5 bg-good" />
                   Free
                 </span>
+              ) : p.usdPerMonth === null ? (
+                <span className="text-muted">not published</span>
               ) : (
                 formatUsd(p.usdPerMonth)
               )}
             </td>
             <td className="py-1.5 pl-3 text-right font-mono text-mono-sm whitespace-nowrap">
-              {p.usdPerMonth === 0 ? "—" : p.inrPerMonth === null ? <span className="text-muted">not sold</span> : formatInr(p.inrPerMonth)}
+              {p.usdPerMonth === 0 || p.inrPerMonth === 0 ? "—" : p.inrPerMonth === null ? <span className="text-muted">not published</span> : formatInr(p.inrPerMonth)}
             </td>
           </tr>
         ))}
@@ -159,7 +162,7 @@ export function PlansTable({ plans }: { plans: PlanRow[] }) {
       <tfoot>
         <tr>
           <td colSpan={3} className="pt-2 text-ui-sm text-muted">
-            INR prices are the Indian list prices, not conversions. As of{" "}
+            Prices as published on each vendor&rsquo;s page; INR is the Indian list price, never a conversion. As of{" "}
             <span className="font-mono text-mono-sm">{formatDate(plans.map((p) => p.asOf).sort().at(-1)!)}</span>.
           </td>
         </tr>

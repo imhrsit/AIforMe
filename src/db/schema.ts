@@ -39,7 +39,7 @@ const asOf = () => date({ mode: "string" }).notNull();
 const usd = () => numeric({ precision: 12, scale: 6, mode: "number" });
 
 export const reviewStatus = pgEnum("review_status", ["pending", "approved", "rejected"]);
-export const ingestionStatus = pgEnum("ingestion_status", ["running", "succeeded", "failed"]);
+export const syncStatus = pgEnum("sync_status", ["running", "succeeded", "partial", "failed"]);
 export const tickerEventType = pgEnum("ticker_event_type", [
   "launch",
   "price_change",
@@ -108,6 +108,17 @@ export const models = pgTable(
     inputModalities: text().array().notNull().default([]),
     outputModalities: text().array().notNull().default([]),
     openWeights: boolean(),
+    /** OpenRouter's model id, e.g. `anthropic/claude-sonnet-4.5`. The sync matches on it. */
+    openrouterId: text().unique(),
+    /** Artificial Analysis model slug, once matched. */
+    aaSlug: text(),
+    /** AI-drafted, human-edited copy. "unknown" is a valid answer. */
+    summary: text(),
+    strengths: text().array().notNull().default([]),
+    weaknesses: text().array().notNull().default([]),
+    /** Which model wrote the draft copy, and when. */
+    summaryModel: text(),
+    summaryAt: timestamp({ withTimezone: true }),
     /** Source that first reported the model. */
     sourceSlug: text()
       .notNull()
@@ -151,21 +162,25 @@ export const taskBenchmarks = pgTable(
 // ---------------------------------------------------------------------------
 // Ingestion and observations
 
-export const ingestionRuns = pgTable(
-  "ingestion_runs",
+export type SyncError = { step: string; item?: string; message: string };
+export type SyncCounts = Record<string, number>;
+
+/** One run of /api/sync. Dry runs are not recorded. */
+export const syncRuns = pgTable(
+  "sync_runs",
   {
     id: serial().primaryKey(),
-    sourceSlug: text()
-      .notNull()
-      .references(() => sources.slug),
-    status: ingestionStatus().notNull().default("running"),
+    /** "cron" or "manual". */
+    trigger: text().notNull(),
+    status: syncStatus().notNull().default("running"),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp({ withTimezone: true }),
-    /** Counts of rows inserted/updated/skipped, per table. */
-    stats: jsonb().$type<Record<string, number>>(),
-    error: text(),
+    counts: jsonb().$type<SyncCounts>().notNull().default({}),
+    errors: jsonb().$type<SyncError[]>().notNull().default([]),
+    /** Matching decisions and other notes, kept short. */
+    log: jsonb().$type<string[]>().notNull().default([]),
   },
-  (t) => [index().on(t.sourceSlug, t.startedAt)],
+  (t) => [index().on(t.startedAt)],
 );
 
 /** Columns every observation row carries. */
@@ -177,7 +192,8 @@ const observation = () => ({
     .notNull()
     .references(() => sources.slug),
   asOf: asOf(),
-  ingestionRunId: integer().references(() => ingestionRuns.id, { onDelete: "set null" }),
+  /** The sync run that wrote the row (column name kept from the first schema). */
+  ingestionRunId: integer().references(() => syncRuns.id, { onDelete: "set null" }),
   ...review(),
   createdAt: createdAt(),
 });
@@ -252,6 +268,10 @@ export const taskVerdicts = pgTable(
     rank: smallint().notNull(),
     /** One line: why this model, for this task. */
     reason: text().notNull(),
+    /** Overrides "Use <model> for this." when this row is the pick. */
+    headline: text(),
+    /** What you give up with this model, one or two lines. */
+    tradeoffs: text(),
     asOf: asOf(),
     ...review(),
     createdAt: createdAt(),
@@ -276,11 +296,13 @@ export const appPlans = pgTable(
       .notNull()
       .references(() => apps.slug, { onDelete: "cascade" }),
     name: text().notNull(),
-    /** 0 for a free plan. */
-    usdPerMonth: numeric({ precision: 8, scale: 2, mode: "number" }).notNull(),
+    /** 0 for a free plan; null when the vendor publishes no USD price (e.g. Google AI in India). */
+    usdPerMonth: numeric({ precision: 8, scale: 2, mode: "number" }),
     /** The Indian list price, which is set separately, not converted. Null when not sold in INR. */
     inrPerMonth: numeric({ precision: 10, scale: 2, mode: "number" }),
     url: text(),
+    /** Conditions a reader should know: "Fable on usage credits", "Claude Code included". */
+    notes: text(),
     sourceSlug: text()
       .notNull()
       .references(() => sources.slug),
@@ -342,6 +364,10 @@ export const samples = pgTable(
     outputFormat: text().notNull().default("text"),
     /** Where it was captured: "Claude Free app", "OpenRouter API". */
     capturedVia: text().notNull().default(""),
+    /** "app" (a chat app or plan) or "api". */
+    sourceKind: text().notNull().default("app"),
+    /** The plan or provider it was captured on: "Claude Free", "OpenRouter". */
+    planName: text().notNull().default(""),
     latencyMs: integer(),
     outputTokens: integer(),
     generatedAt: timestamp({ withTimezone: true }).notNull(),

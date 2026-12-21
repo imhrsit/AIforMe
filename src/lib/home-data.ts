@@ -16,6 +16,10 @@ export type Provenance = { source: string; asOf: string };
 export type BenchmarkScore = { benchmark: string; value: number } & Provenance;
 
 export type FinderCandidate = Candidate & {
+  /** Editor's headline when this model is the pick; null uses "Use <name> for this." */
+  headline: string | null;
+  /** What you give up with this model. */
+  tradeoffs: string | null;
   /** Context window and other model-card facts. */
   modelProvenance: Provenance;
   priceProvenance: Provenance | null;

@@ -13,7 +13,7 @@ import { formatTokens, formatUsd } from "./format";
 export const PRIORITIES = ["quality", "speed", "cost", "long-context"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
-export const BUDGETS = ["free", "under-20", "api", "no-limit"] as const;
+export const BUDGETS = ["free", "under-20", "api", "open-weights", "no-limit"] as const;
 export type Budget = (typeof BUDGETS)[number];
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
@@ -27,18 +27,43 @@ export const BUDGET_LABELS: Record<Budget, string> = {
   free: "free",
   "under-20": "under $20/month",
   api: "API, pay per token",
+  "open-weights": "open weights, self-hosted",
   "no-limit": "no limit",
+};
+
+/** Where to send someone whose budget leaves nothing on the shortlist. */
+export const LOOSER_BUDGET: Record<Budget, Budget | null> = {
+  free: "under-20",
+  "under-20": "api",
+  api: "no-limit",
+  "open-weights": "no-limit",
+  "no-limit": null,
 };
 
 /** Monthly ceiling for the "under $20/month" budget, in USD. */
 export const MONTHLY_CEILING = 20;
+/**
+ * The same ceiling for plans that publish only an Indian price (Google AI in
+ * India): ₹2,000, the band ChatGPT Plus (₹1,999) and Google AI Pro (₹1,950) sit in.
+ */
+export const MONTHLY_CEILING_INR = 2000;
 
 export type AppPlan = {
   app: string;
   plan: string;
-  usdPerMonth: number;
+  /** null when the vendor publishes no USD price. */
+  usdPerMonth: number | null;
+  inrPerMonth?: number | null;
   url?: string | null;
+  notes?: string | null;
 };
+
+/** $0 or ₹0. */
+export const isFreePlan = (p: AppPlan) => p.usdPerMonth === 0 || p.inrPerMonth === 0;
+
+/** At most $20, or ₹2,000 when only an Indian price is published. */
+export const withinMonthlyCeiling = (p: AppPlan) =>
+  p.usdPerMonth !== null ? p.usdPerMonth <= MONTHLY_CEILING : p.inrPerMonth != null && p.inrPerMonth <= MONTHLY_CEILING_INR;
 
 export type Candidate = {
   modelId: number;
@@ -56,6 +81,8 @@ export type Candidate = {
   outputUsdPerMtok: number | null;
   /** App plans that include the model. */
   plans: AppPlan[];
+  /** Weights published for self-hosting; null when unknown. */
+  openWeights?: boolean | null;
 };
 
 export type Recommendation<C extends Candidate = Candidate> = {
@@ -81,18 +108,20 @@ export function blended(c: Candidate): number | null {
 
 /** 0 when there is any free way in; else the blended token price; else null. */
 export function effectiveCost(c: Candidate): number | null {
-  if (freeApi(c) || c.plans.some((p) => p.usdPerMonth === 0)) return 0;
+  if (freeApi(c) || c.plans.some(isFreePlan)) return 0;
   return blended(c);
 }
 
 export function fitsBudget(c: Candidate, budget: Budget): boolean {
   switch (budget) {
     case "free":
-      return freeApi(c) || c.plans.some((p) => p.usdPerMonth === 0);
+      return freeApi(c) || c.plans.some(isFreePlan);
     case "under-20":
-      return freeApi(c) || c.plans.some((p) => p.usdPerMonth <= MONTHLY_CEILING);
+      return freeApi(c) || c.plans.some(withinMonthlyCeiling);
     case "api":
       return hasTokenPrice(c);
+    case "open-weights":
+      return c.openWeights === true;
     case "no-limit":
       return true;
   }
@@ -105,12 +134,14 @@ const OUT_OF_BUDGET: Record<Exclude<Budget, "no-limit">, { why: string; best: st
     best: `the highest-ranked option at $${MONTHLY_CEILING}/month or less`,
   },
   api: { why: "isn't sold per token", best: "the highest-ranked model sold per token" },
+  "open-weights": { why: "doesn't publish its weights", best: "the highest-ranked open-weights model" },
 };
 
 const NOTHING_FITS: Record<Exclude<Budget, "no-limit">, string> = {
   free: "Nothing on this task's shortlist is free.",
   "under-20": `Nothing on this task's shortlist is in a plan at $${MONTHLY_CEILING}/month or less.`,
   api: "Nothing on this task's shortlist is sold per token.",
+  "open-weights": "Nothing on this task's shortlist has open weights.",
 };
 
 /** The value each priority sorts on; higher is better. null sorts last. */

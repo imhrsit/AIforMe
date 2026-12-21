@@ -68,11 +68,14 @@ export async function getHomeData(): Promise<HomeData> {
         taskSlug: taskVerdicts.taskSlug,
         rank: taskVerdicts.rank,
         reason: taskVerdicts.reason,
+        headline: taskVerdicts.headline,
+        tradeoffs: taskVerdicts.tradeoffs,
         asOf: taskVerdicts.asOf,
         modelId: models.id,
         slug: models.slug,
         name: models.name,
         contextWindow: models.contextWindow,
+        openWeights: models.openWeights,
         modelSource: models.sourceSlug,
         modelUpdatedAt: models.updatedAt,
       })
@@ -132,6 +135,8 @@ export async function getHomeData(): Promise<HomeData> {
         app: apps.name,
         plan: appPlans.name,
         usdPerMonth: appPlans.usdPerMonth,
+        inrPerMonth: appPlans.inrPerMonth,
+        notes: appPlans.notes,
         url: sql<string>`coalesce(${appPlans.url}, ${apps.url})`,
       })
       .from(appPlanModels)
@@ -145,12 +150,14 @@ export async function getHomeData(): Promise<HomeData> {
         modelId: models.id,
         slug: models.slug,
         name: models.name,
-        createdAt: models.createdAt,
+        // When it launched: OpenRouter's listing date, else when we first saw it.
+        // (The first sync "saw" every model at once, so first-seen alone calls old models new.)
+        launchedOn: sql<string>`coalesce(${models.releasedAt}, ${models.createdAt}::date)::text`,
         contextWindow: models.contextWindow,
       })
       .from(models)
       .where(approved(models.reviewStatus))
-      .orderBy(desc(models.createdAt))
+      .orderBy(desc(sql`coalesce(${models.releasedAt}, ${models.createdAt}::date)`))
       .limit(24),
     db
       .select({
@@ -206,8 +213,11 @@ export async function getHomeData(): Promise<HomeData> {
         name: v.name,
         rank: v.rank,
         reason: v.reason,
+        headline: v.headline,
+        tradeoffs: v.tradeoffs,
         verdictAsOf: v.asOf,
         contextWindow: v.contextWindow,
+        openWeights: v.openWeights,
         modelProvenance: { source: v.modelSource, asOf: isoDate(v.modelUpdatedAt) },
         inputUsdPerMtok: price?.input ?? null,
         outputUsdPerMtok: price?.output ?? null,
@@ -216,7 +226,7 @@ export async function getHomeData(): Promise<HomeData> {
         ttftMs: speed?.ttftMs ?? null,
         speedProvenance: speed ? { source: speed.source, asOf: speed.asOf } : null,
         scores: (scoresBy.get(v.modelId) ?? []).map(({ benchmark, value, source, asOf }) => ({ benchmark, value, source, asOf })),
-        plans: (plansBy.get(v.modelId) ?? []).map(({ app, plan, usdPerMonth, url }): AppPlan => ({ app, plan, usdPerMonth, url })),
+        plans: (plansBy.get(v.modelId) ?? []).map(({ app, plan, usdPerMonth, inrPerMonth, notes, url }): AppPlan => ({ app, plan, usdPerMonth, inrPerMonth, notes, url })),
       };
     }),
   }));
@@ -228,14 +238,14 @@ export async function getHomeData(): Promise<HomeData> {
   }
 
   const newModels = launchRows
-    .filter((m) => m.createdAt >= weekAgo)
-    .map((m) => ({ slug: m.slug, name: m.name, firstSeen: isoDate(m.createdAt), contextWindow: m.contextWindow }));
+    .filter((m) => m.launchedOn >= isoDate(weekAgo))
+    .map((m) => ({ slug: m.slug, name: m.name, firstSeen: m.launchedOn, contextWindow: m.contextWindow }));
   const priceMoves = findPriceMoves(historyRows, movesSince);
   const ticker = buildTape(
     launchRows.slice(0, 8).map((m) => ({
       slug: m.slug,
       name: m.name,
-      firstSeen: isoDate(m.createdAt),
+      firstSeen: m.launchedOn,
       contextWindow: m.contextWindow,
       input: priceBy.get(m.modelId)?.input ?? null,
       output: priceBy.get(m.modelId)?.output ?? null,

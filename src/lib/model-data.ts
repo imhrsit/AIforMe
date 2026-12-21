@@ -32,7 +32,9 @@ export type ScoreRow = {
 export type PlanRow = {
   app: string;
   plan: string;
-  usdPerMonth: number;
+  /** null when the vendor publishes no USD price. */
+  usdPerMonth: number | null;
+  notes: string | null;
   inrPerMonth: number | null;
   url: string | null;
   asOf: string;
@@ -44,6 +46,10 @@ export type ModelDetail = ModelRow & {
   /** ISO date this page was generated; the NEW stamp and chart end use it. */
   printedAt: string;
   description: string | null;
+  /** Reviewed copy: AI-drafted, edited and published by a person. */
+  summary: string | null;
+  strengths: string[];
+  weaknesses: string[];
   cachedInputUsdPerMtok: number | null;
   ttftMs: number | null;
   modelProvenance: Provenance;

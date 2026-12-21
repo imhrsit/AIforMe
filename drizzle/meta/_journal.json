@@ -29,6 +29,34 @@
       "when": 1797774042981,
       "tag": "0003_task_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797776766479,
+      "tag": "0004_sync_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797776773005,
+      "tag": "0005_drop_ingestion_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797862399190,
+      "tag": "0006_plan_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797862475820,
+      "tag": "0007_plan_usd_nullable",
+      "breakpoints": true
     }
   ]
 }

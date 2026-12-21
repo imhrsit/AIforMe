@@ -6,6 +6,8 @@ import { ARTIFICIAL_ANALYSIS_URL } from "@/lib/site";
 const SUPPLIES: Record<string, string> = {
   "artificial-analysis": "Benchmarks, output speed, time to first token",
   openrouter: "Model list, context windows, token prices",
+  aiforme: "Side-by-side outputs, captured by hand",
+  "vendor-pricing": "App plans and monthly prices, from each vendor's pricing page",
 };
 
 /** Sources with as-of dates, the Artificial Analysis attribution, and the update cadence. */

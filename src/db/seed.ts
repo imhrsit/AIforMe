@@ -22,6 +22,18 @@ const SOURCES: (typeof sources.$inferInsert)[] = [
     attributionRequired: true,
   },
   {
+    slug: "aiforme",
+    name: "AIforMe captures",
+    url: "/",
+    attributionRequired: false,
+  },
+  {
+    slug: "vendor-pricing",
+    name: "Official plan pages",
+    url: "/models",
+    attributionRequired: false,
+  },
+  {
     slug: "openrouter",
     name: "OpenRouter",
     url: "https://openrouter.ai/",

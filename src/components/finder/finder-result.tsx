@@ -10,9 +10,9 @@ import { SectionLabel } from "@/components/ui/section-label";
 import { SplitFlapNumber } from "@/components/ui/split-flap-number";
 import { Verdict } from "@/components/ui/verdict";
 import { cn } from "@/lib/cn";
-import { formatDate, formatUsd, usdFractionDigits } from "@/lib/format";
+import { formatDate, formatPlanPrice, usdFractionDigits } from "@/lib/format";
 import type { FinderCandidate, FinderTask, Provenance, SourceRef } from "@/lib/home-data";
-import { BUDGET_LABELS, BUDGETS, type Budget, type Recommendation } from "@/lib/recommend";
+import { BUDGET_LABELS, isFreePlan, LOOSER_BUDGET, type Budget, type Recommendation } from "@/lib/recommend";
 
 import { Contender, primarySource } from "./contender";
 
@@ -46,7 +46,7 @@ export function FinderResult({ task, result, budget, sources, idPrefix, onBudget
   }
 
   if (!pick) {
-    const looser = BUDGETS[BUDGETS.indexOf(budget) + 1];
+    const looser = LOOSER_BUDGET[budget];
     return (
       <div className="mt-12 border-t-(length:--rule-ink) border-fg pt-3">
         <SectionLabel tone="ink">The pick</SectionLabel>
@@ -67,20 +67,21 @@ export function FinderResult({ task, result, budget, sources, idPrefix, onBudget
     <div className="mt-12">
       <div className={cn(GRID, "gap-y-10")}>
         <Verdict
-          className="col-span-4 md:col-span-6"
+          className="col-span-4 md:col-span-12 lg:col-span-6"
           kicker="The pick"
-          headline={<>Use {pick.name} for this.</>}
+          headline={pick.headline ?? <>Use {pick.name} for this.</>}
           deck={pick.reason}
           updated={pick.verdictAsOf}
           source={verdictSource}
         >
           <PartNumber slug={pick.slug} />
+          {pick.tradeoffs ? <p className="mt-3 text-ui-sm text-muted">Tradeoff: {pick.tradeoffs}</p> : null}
           {explanation ? (
             <p className="mt-4 border-l-2 border-signal pl-3 text-ui-sm">{explanation}</p>
           ) : null}
         </Verdict>
-        <Contender className="col-span-4 md:col-span-3" label="Runner-up" model={runnerUp} empty="No runner-up fits this budget." />
-        <Contender className="col-span-4 md:col-span-3" label="Budget pick" model={budgetPick} empty="No third model fits this budget." />
+        <Contender className="col-span-4 md:col-span-6 lg:col-span-3" label="Runner-up" model={runnerUp} empty="No runner-up fits this budget." />
+        <Contender className="col-span-4 md:col-span-6 lg:col-span-3" label="Budget pick" model={budgetPick} empty="No third model fits this budget." />
       </div>
 
       <div className={cn(GRID, "mt-14 gap-y-10")}>
@@ -238,8 +239,8 @@ function Apps({ pick }: { pick: FinderCandidate }) {
   if (pick.plans.length === 0) {
     return <p className="font-mono text-mono-sm text-muted">No app plans recorded for this model yet.</p>;
   }
-  const free = pick.plans.filter((p) => p.usdPerMonth === 0);
-  const paid = pick.plans.filter((p) => p.usdPerMonth > 0);
+  const free = pick.plans.filter(isFreePlan);
+  const paid = pick.plans.filter((p) => !isFreePlan(p));
   return (
     <div className="space-y-5">
       {[
@@ -261,14 +262,15 @@ function Apps({ pick }: { pick: FinderCandidate }) {
                       p.app
                     )}{" "}
                     <span className="text-muted">{p.plan}</span>
+                    {p.notes ? <span className="block text-ui-sm text-muted">{p.notes}</span> : null}
                   </span>
-                  {p.usdPerMonth === 0 ? (
+                  {isFreePlan(p) ? (
                     <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm">
                       <span aria-hidden className="size-1.5 bg-good" />
                       Free
                     </span>
                   ) : (
-                    <span className="font-mono text-mono-sm">{formatUsd(p.usdPerMonth)}/mo</span>
+                    <span className="shrink-0 font-mono text-mono-sm">{formatPlanPrice(p)}</span>
                   )}
                 </li>
               ))}

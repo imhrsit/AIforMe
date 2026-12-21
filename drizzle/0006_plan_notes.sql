@@ -1,0 +1,1 @@
+ALTER TABLE "app_plans" ADD COLUMN "notes" text;

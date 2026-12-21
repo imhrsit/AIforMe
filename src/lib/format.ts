@@ -30,6 +30,14 @@ export function formatInr(value: number): string {
   }).format(value);
 }
 
+/** A plan's monthly price as published: USD first, else INR, else not published. */
+export function formatPlanPrice(p: { usdPerMonth: number | null; inrPerMonth?: number | null }): string {
+  if (p.usdPerMonth === 0 || p.inrPerMonth === 0) return "Free";
+  if (p.usdPerMonth !== null) return `${formatUsd(p.usdPerMonth)}/mo`;
+  if (p.inrPerMonth != null) return `${formatInr(p.inrPerMonth)}/mo`;
+  return "price not published";
+}
+
 /** Fraction digits formatUsd uses for this value. */
 export function usdFractionDigits(value: number): number {
   const text = formatUsd(value);

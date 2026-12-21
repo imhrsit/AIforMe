@@ -91,7 +91,7 @@ export function MarketsIndex({ tasks, newModels, priceMoves, printedAt }: Market
                   Context
                 </th>
                 <th scope="col" className={`${TH} text-right`}>
-                  First seen
+                  Launched
                 </th>
               </tr>
             </thead>
@@ -113,7 +113,7 @@ export function MarketsIndex({ tasks, newModels, priceMoves, printedAt }: Market
                   </tr>
                 ))
               ) : (
-                <EmptyRow cols={3}>No models first seen in the last 7 days.</EmptyRow>
+                <EmptyRow cols={3}>No models launched in the last 7 days.</EmptyRow>
               )}
             </tbody>
           </table>

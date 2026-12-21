@@ -77,6 +77,32 @@ export default async function ModelPage({ params }: PageProps<"/models/[...slug]
         </dl>
       </header>
 
+      {model.summary || model.strengths.length || model.weaknesses.length ? (
+        <section aria-labelledby="in-brief" className={`${GRID} mt-14 gap-y-6`}>
+          <div className="col-span-4 md:col-span-12">
+            <Rule weight="ink" label={<span id="in-brief">In brief</span>} aside="Drafted with AI from the figures below; may contain errors" />
+          </div>
+          {model.summary ? <p className="col-span-4 text-ui text-pretty md:col-span-6">{model.summary}</p> : null}
+          {[
+            ["Strengths", model.strengths],
+            ["Weaknesses", model.weaknesses],
+          ].map(([title, items]) =>
+            (items as string[]).length ? (
+              <div key={title as string} className="col-span-4 md:col-span-3">
+                <SectionLabel>{title as string}</SectionLabel>
+                <ul className="mt-2 border-t border-rule">
+                  {(items as string[]).map((item) => (
+                    <li key={item} className="border-b border-rule py-1.5 text-ui-sm">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
+          )}
+        </section>
+      ) : null}
+
       <div className={`${GRID} mt-14 gap-y-10`}>
         <div className="col-span-4 md:col-span-6">
           <RankList title="Best for" ranks={best} empty="Not in the top three for any task yet." />

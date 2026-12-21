@@ -2,7 +2,7 @@
 
 The permanent brief for this project. Follow it in every session.
 
-AIforMe tells developers and tech-savvy users which AI model to use for a specific job: coding, refactoring, debugging, writing, editing, image generation, UI design, data analysis, long-document work and agents. It answers "which model, and why" with one clear verdict, backed by benchmarks, pricing, speed, context window and real side-by-side outputs. The audience knows technical terms (tokens, context window, parameters, benchmarks, TTFT, tok/s); use them freely.
+AIforMe tells developers and tech-savvy users which AI model to use for a specific job: coding, refactoring, debugging, writing, editing, image generation, UI design, data analysis, long-document work and agents. It answers "which model and why" with one clear verdict, backed by benchmarks, pricing, speed, context window and real side-by-side outputs. The audience knows technical terms (tokens, context window, parameters, benchmarks, TTFT, tok/s); use them freely.
 
 ## Product rules
 

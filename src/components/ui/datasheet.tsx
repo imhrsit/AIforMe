@@ -94,7 +94,8 @@ export function Datasheet({ id, rows, sources, caption, className }: DatasheetPr
       <ol className="mt-3 space-y-1">
         {sources.map((s, i) => (
           <li
-            key={s.name}
+            // One source can appear twice with different as-of dates; the footnote number is unique.
+            key={sourceId(i + 1)}
             id={sourceId(i + 1)}
             className="grid scroll-mt-24 grid-cols-[1.25rem_1fr] text-ui-sm text-muted target:text-fg"
           >

@@ -106,9 +106,12 @@ const priced = { source: "specimen-prices", asOf: "2026-12-18" };
 const card = { source: "specimen-card", asOf: "2026-12-18" };
 
 function specimen(
-  c: Omit<FinderCandidate, "modelProvenance" | "priceProvenance" | "speedProvenance" | "verdictAsOf">,
+  c: Omit<FinderCandidate, "modelProvenance" | "priceProvenance" | "speedProvenance" | "verdictAsOf" | "headline" | "tradeoffs"> &
+    Partial<Pick<FinderCandidate, "headline" | "tradeoffs">>,
 ): FinderCandidate {
   return {
+    headline: null,
+    tradeoffs: null,
     ...c,
     modelProvenance: card,
     priceProvenance: c.inputUsdPerMtok === null ? null : priced,
@@ -182,6 +185,7 @@ export const FINDER_TASKS: FinderTask[] = [
         ...orionPro,
         rank: 1,
         reason: "Holds the whole repo in context and keeps types intact across files.",
+        tradeoffs: "Five times the output price of HX 2.5, and slower per token.",
         scores: [
           { benchmark: "swe-bench-verified", value: 74.2, ...bench() },
           { benchmark: "terminal-bench", value: 58.1, ...bench() },
@@ -402,6 +406,9 @@ export const RANKING_BENCHMARKS = [
 const specimenModel = (m: Partial<ModelDetail> & Pick<ModelDetail, "slug" | "name">): ModelDetail => ({
   printedAt: SPECIMEN_DATE,
   description: null,
+  summary: null,
+  strengths: [],
+  weaknesses: [],
   provider: "Meridian",
   providerSlug: "meridian",
   releasedAt: null,
@@ -431,6 +438,9 @@ export const COMPARE_MODELS: ModelDetail[] = [
     slug: "meridian/orion-4-pro",
     name: "Orion 4 Pro",
     description: "Meridian's largest model. Specimen description: long context, careful edits, priced for quality.",
+    summary: "Meridian's largest model, with a 1M-token window. Priced for quality over volume.",
+    strengths: ["Multi-file edits", "Long-context recall"],
+    weaknesses: ["Output price", "Speed is unknown under load"],
     releasedAt: "2026-12-12",
     firstSeen: "2026-12-12",
     contextWindow: 1_000_000,
@@ -456,8 +466,8 @@ export const COMPARE_MODELS: ModelDetail[] = [
       { asOf: "2026-12-10", input: 3, output: 15 },
     ],
     plans: [
-      { app: "Meridian Chat", plan: "Pro", usdPerMonth: 20, inrPerMonth: 1950, url: "#specimen-note", asOf: "2026-12-18" },
-      { app: "Meridian Chat", plan: "Team", usdPerMonth: 30, inrPerMonth: null, url: "#specimen-note", asOf: "2026-12-18" },
+      { app: "Meridian Chat", plan: "Pro", usdPerMonth: 20, inrPerMonth: 1950, notes: "Code assistant included.", url: "#specimen-note", asOf: "2026-12-18" },
+      { app: "Meridian Chat", plan: "Team", usdPerMonth: 30, inrPerMonth: null, notes: null, url: "#specimen-note", asOf: "2026-12-18" },
     ],
   }),
   specimenModel({

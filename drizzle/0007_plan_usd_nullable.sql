@@ -1,0 +1,1 @@
+ALTER TABLE "app_plans" ALTER COLUMN "usd_per_month" DROP NOT NULL;
